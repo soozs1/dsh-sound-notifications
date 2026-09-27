@@ -31,7 +31,7 @@ Plugins page in the main frame: open **Plugins**, click the **sound-notification
 ## Requirements
 
 - DeepSeek Harness with the web client (a profile that includes the Plugins settings area)
-- Tested against DSH 1.0.0 (0.1.6-alpha.2)
+- Tested against DSH 0.1.7. Relaxed peer dependencies let it install across DSH versions; at runtime it uses the `configForms` settings service.
 
 ## Installation
 
@@ -39,7 +39,7 @@ The package ships prebuilt; no build step is needed to install it.
 
 ```bash
 # From a packed tarball (recommended for end users):
-dsh plugin --profile web add ./dsh-sound-notifications-0.0.3.tgz
+dsh plugin --profile web add ./dsh-sound-notifications-0.0.4.tgz
 
 # From a checkout of this repository (run inside the repository folder):
 dsh plugin --profile web add .
@@ -73,7 +73,15 @@ pnpm build        # tsc + tsdown -> lib/
 pnpm typecheck
 ```
 
-The package has two halves: the Host half (`src/index.ts`) registers the `dsh-notifications` settings namespace, and the browser half (`src/client/`) renders the configuration card and runs the continuous session observation loop. The client bundle is emitted in DSH's lazy-CJS module format (see `tsdown.config.ts`).
+The package has two halves: the Host half (`src/index.ts`) exports a `Config` schemastery schema (14 fields, all `.volatile()`) and an empty `apply`, so DSH auto-serves the settings form for the `notifications` entry id (no `settings.installSection`); the browser half (`src/client/`) renders the card through the `configForms` service and runs the session observation loop. The client bundle is emitted in DSH's lazy-CJS module format (see `tsdown.config.ts`).
+
+## Changelog
+
+### 0.0.4
+- Ported to the DSH 0.1.7 settings model: the host exports a `Config` schemastery schema (all fields `.volatile()`) with an empty `apply`, replacing the removed `settings.installSection`; the client reads the form through `configForms` (renamed from `settingsScope`) using the `ConfigForm` type.
+- Settings namespace aligned to the `notifications` cordis entry id.
+- Defensive `jobsBySession` reads keep the session and job observation working across host builds.
+- Relaxed peer dependencies so the plugin installs across DSH versions.
 
 ## License
 
