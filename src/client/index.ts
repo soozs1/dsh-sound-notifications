@@ -6,7 +6,7 @@
  * and contributes the notifications card to the sidebar Plugins page, on
  * the bundle's own configuration page.
  */
-// Type-only: pulls the settings domain's ctx.settingsScope Context merge.
+// Type-only: pulls the settings domain's ctx.configForms Context merge.
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 // Type-only: pulls the locale package's ctx.locale Context merge.
 import type {} from '@deepseek-ai/dsh-client-locale/client'
@@ -24,22 +24,22 @@ import { NOTIFICATIONS_CSS } from './styles'
 import { NotificationsTabController } from './tab-controller'
 import { NotificationsCard } from './NotificationsCard'
 
-/** Settings namespace registered by the Host half. */
-const NS = 'dsh-notifications'
+/** The settings namespace (cordis entry id) registered by the Host half. */
+const NS = 'notifications'
 /** Locale namespace for the tab copy (dot form, per locale convention). */
 const LOCALE_NS = 'dsh.notifications' as const
 /** Package id stamped onto the injected style tag. */
 const PACKAGE_ID = '@deepseek-ai/dsh-notifications'
 
 /** Required services (cordis fiber inject). */
-export const inject = ['slots', 'locale', 'sessions', 'settingsScope', 'uiSession']
+export const inject = ['slots', 'locale', 'sessions', 'configForms', 'uiSession']
 
 /**
  * Mount the notification engine and the settings tab.
  * @param ctx - the browser plugin context.
  */
 export function apply(ctx: ClientContext): void {
-  const scope = ctx.settingsScope.bind<NotificationSettings>({ namespace: NS })
+  const scope = ctx.configForms.get<NotificationSettings>(NS)
 
   // Continuous session observation even while settings are closed (not part of the component!).
   // The status source carries the pending question/approval facts the list no longer does.

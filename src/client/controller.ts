@@ -10,7 +10,7 @@
 import type { ISessions, SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { SettingsScope } from '@deepseek-ai/dsh-client-ui-settings/client'
+import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { NotificationSettings } from '../settings-types'
 import { playSound, setVolume } from './audio'
 
@@ -38,6 +38,10 @@ const SOUND_KEY: Record<NotificationEvent, SoundKey> = {
   error: 'errorSound',
 }
 
+/** The host's per-session job index, when the DSH build exposes it (0.1.7 omits it from the type). */
+type JobRows = Record<SessionId, readonly { id: string; status: string }[]>
+type ListWithJobs = SessionListState & { jobsBySession?: JobRows }
+
 /** The Session UI status source face (UiSession.sessionStatus). */
 type StatusSource = {
   getSnapshot(): SessionStatusSnapshot
@@ -63,7 +67,7 @@ export class NotificationsController {
   private appliedVolume = Number.NaN
 
   constructor(
-    private readonly scope: SettingsScope<NotificationSettings>,
+    private readonly scope: ConfigForm<NotificationSettings>,
     private readonly sessions: ISessions,
     private readonly status: StatusSource,
   ) {}
@@ -116,7 +120,7 @@ export class NotificationsController {
       this.prevError.set(id, error)
 
       // 2. job status transitions visible to this session.
-      this.observeJobs(id, list.jobsBySession[id] ?? [])
+      this.observeJobs(id, (list as ListWithJobs).jobsBySession?.[id] ?? [])
     }
     // 3. running edges of subagents owned by a main session.
     for (const [id, s] of Object.entries(byId) as [SessionId, SessionSummary][]) {
@@ -215,7 +219,8 @@ export class NotificationsController {
     const summary = list?.byId[id]
     this.prevRunning.set(id, summary?.running ?? false)
     this.prevError.set(id, this.sessions.binding(id)?.session.getSnapshot()?.lastAgentError ?? null)
-    this.prevJobs.set(id, new Map((list?.jobsBySession[id] ?? []).map((job): [string, string] => [job.id, job.status])))
+    const jobs = (list as ListWithJobs | undefined)?.jobsBySession?.[id] ?? []
+    this.prevJobs.set(id, new Map(jobs.map((job): [string, string] => [job.id, job.status])))
     const st = this.status.getSnapshot().get(id)
     this.prevPending.set(id, st?.pendingInteraction?.key)
   }

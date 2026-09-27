@@ -1,3 +1,6 @@
 node_modules/
 lib/
 *.tgz
+*.zip
+.AI_NOTES/
+*.url

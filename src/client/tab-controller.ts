@@ -3,7 +3,7 @@
  * snapshot (through the injected hook) and routes every user choice through
  * this controller, which performs `scope.set` (auto-save) and test playback.
  */
-import type { SettingsScope } from '@deepseek-ai/dsh-client-ui-settings/client'
+import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { NotificationSettings } from '../settings-types'
 import type { SoundId } from '../sound-ids'
 import { playSound, setVolume } from './audio'
@@ -20,13 +20,13 @@ export interface NotificationsTabFace {
   controller: NotificationsTabController
   hooks: {
     /** The settings scope itself is the snapshot source (uSES shape). */
-    notifications: SettingsScope<NotificationSettings>
+    notifications: ConfigForm<NotificationSettings>
   }
 }
 
 /** Routes tab writes to the settings scope and plays row test sounds. */
 export class NotificationsTabController {
-  constructor(private readonly scope: SettingsScope<NotificationSettings>) {}
+  constructor(private readonly scope: ConfigForm<NotificationSettings>) {}
 
   /** Build the face the tab's slot registration injects. */
   inject(): NotificationsTabFace {
