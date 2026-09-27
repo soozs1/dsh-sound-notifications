@@ -82,6 +82,8 @@ The package has two halves: the Host half (`src/index.ts`) exports a `Config` sc
 - Settings namespace aligned to the `notifications` cordis entry id.
 - Defensive `jobsBySession` reads keep the session and job observation working across host builds.
 - Relaxed peer dependencies so the plugin installs across DSH versions.
+- Smoothed the master volume slider: it tracks the pointer while dragging and commits once on release, so it no longer feels laggy or keeps drifting after you let go.
+- The whole settings card now responds in real time: every control updates instantly (optimistic local state) while the settings save runs in the background.
 
 ## License
 
