@@ -5,6 +5,7 @@
  * card, so there is nothing to fold away). Every change writes straight
  * through `scope.set` (auto-save), so the card carries no save/discard footer.
  */
+import { useEffect, useState } from 'react'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { NotificationSettings } from '../settings-types'
 import { SOUND_IDS, type SoundId } from '../sound-ids'
@@ -54,10 +55,28 @@ function Switch(props: { checked: boolean, label: string, onChange: (checked: bo
 export function NotificationsCard(props: NotificationsCardProps) {
   const { t, controller, view } = props
   const snapshot = props.useNotifications(snap => snap)
+  // Optimistic local settings: every control reads this (so it responds
+  // instantly) and each interaction commits to the (slow) scope in the
+  // background. This makes the whole card feel real-time (like a normal app)
+  // instead of waiting for the settings wire round-trip to catch up.
+  const [local, setLocal] = useState<NotificationSettings | null>(null)
+  // Seed the optimistic state from the first ready snapshot (once). After
+  // that the local state is the display source of truth; the slow snapshot
+  // catch-up does not re-drive the controls.
+  useEffect(() => {
+    if (local === null && snapshot.status === 'ready' && snapshot.value !== undefined) {
+      setLocal(snapshot.value)
+    }
+  }, [snapshot, local])
   // The bundle's page asks the 'page' view only; guard the render anyway.
-  if (view !== 'page' || snapshot.status !== 'ready' || snapshot.value === undefined) return null
-  const value: NotificationSettings = snapshot.value
+  if (view !== 'page' || local === null) return null
+  const value: NotificationSettings = local
   const title = t('title')
+  // Optimistically update one field (so the control responds instantly); the
+  // caller also commits it to the (slow) scope in the background.
+  function patch<K extends keyof NotificationSettings>(field: K, val: NotificationSettings[K]) {
+    setLocal(prev => (prev ? ({ ...prev, [field]: val } as NotificationSettings) : prev))
+  }
 
   return (
     <div className="dsh-notif-card">
@@ -68,7 +87,14 @@ export function NotificationsCard(props: NotificationsCardProps) {
 
       <div className="dsh-notif-card-body">
           <div className="dsh-notif-field">
-            <Switch checked={value.master} label={t('master')} onChange={checked => controller.setMaster(checked)} />
+            <Switch
+              checked={value.master}
+              label={t('master')}
+              onChange={checked => {
+                patch('master', checked)
+                controller.setMaster(checked)
+              }}
+            />
             <span className="dsh-notif-field-label">{t('master')}</span>
           </div>
 
@@ -80,7 +106,9 @@ export function NotificationsCard(props: NotificationsCardProps) {
                 min={0}
                 max={100}
                 value={value.volume}
-                onChange={event => controller.setVolumeSetting(Number(event.target.value))}
+                onChange={event => patch('volume', Number(event.target.value))}
+                onPointerUp={() => controller.setVolumeSetting(value.volume)}
+                onBlur={() => controller.setVolumeSetting(value.volume)}
                 aria-label={t('volume')}
               />
               <span className="dsh-notif-volume-value">{value.volume}%</span>
@@ -90,7 +118,14 @@ export function NotificationsCard(props: NotificationsCardProps) {
               const on = value[`${row.id}On`]
               return (
                 <div key={row.id} className={on ? 'dsh-notif-row' : 'dsh-notif-row off'}>
-                  <Switch checked={on} label={t(row.nameKey)} onChange={checked => controller.setEventEnabled(row.id, checked)} />
+                  <Switch
+                    checked={on}
+                    label={t(row.nameKey)}
+                    onChange={checked => {
+                      patch(`${row.id}On`, checked)
+                      controller.setEventEnabled(row.id, checked)
+                    }}
+                  />
                   <div className="dsh-notif-row-text">
                     <div className="dsh-notif-row-name">{t(row.nameKey)}</div>
                     <div className="dsh-notif-row-desc">{t(row.descKey)}</div>
@@ -98,7 +133,11 @@ export function NotificationsCard(props: NotificationsCardProps) {
                   <select
                     className="dsh-notif-sound-select"
                     value={value[`${row.id}Sound`]}
-                    onChange={event => controller.setEventSound(row.id, event.target.value as SoundId)}
+                    onChange={event => {
+                      const sound = event.target.value as SoundId
+                      patch(`${row.id}Sound`, sound)
+                      controller.setEventSound(row.id, sound)
+                    }}
                     disabled={!on}
                     aria-label={`${t(row.nameKey)} sound`}
                   >
