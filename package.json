@@ -1,6 +1,6 @@
 {
   "name": "dsh-sound-notifications",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "Sound notifications for DSH agent interactions",
   "type": "module",
   "main": "lib/index.js",
@@ -61,7 +61,7 @@
     "@types/react": "~18.3.1",
     "react": "^18.2.0",
     "react-dom": "18.2.0",
-    "tsdown": "^0.22.2",
+    "tsdown": "^0.22.14",
     "typescript": "^6.0.3"
   },
   "scripts": {

@@ -2,6 +2,8 @@
 
 A [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) plugin that plays short sounds when the agent needs your attention or finishes work: questions, approval requests, turn completion, background jobs, subagents, and errors.
 
+> **0.0.4 users:** 0.0.4 can fail to activate on DSH 0.1.7-rc.2 (a `failed to import` warning at startup): its helper library `@deepseek-ai/schemastery` was only a peer/dev dependency, so it was not installed with the plugin, and an older local copy of that library can break the import. **Update to 0.0.5:** `dsh plugin --profile <name> update dsh-sound-notifications`
+
 ![The Sound notifications card](./assets/screenshot.png)
 
 ## Features
@@ -39,7 +41,7 @@ The package ships prebuilt; no build step is needed to install it.
 
 ```bash
 # From a packed tarball (recommended for end users):
-dsh plugin --profile web add ./dsh-sound-notifications-0.0.4.tgz
+dsh plugin --profile web add ./dsh-sound-notifications-0.0.5.tgz
 
 # From a checkout of this repository (run inside the repository folder):
 dsh plugin --profile web add .
@@ -77,7 +79,12 @@ The package has two halves: the Host half (`src/index.ts`) exports a `Config` sc
 
 ## Changelog
 
+### 0.0.5
+- **Fixed a startup activation failure on DSH 0.1.7-rc.2.** The plugin warned `failed to import` because `@deepseek-ai/schemastery` was declared only as a peer/dev dependency, so it was never installed together with the plugin; when an older local copy of that library (without the `volatile()` API) was present, the host entry failed to load. `@deepseek-ai/schemastery ~3.18.4` is now a direct production dependency, so it always ships with the plugin.
+- Dropped the stale committed `pnpm-lock.yaml` and added a local `.npmrc` (`auto-install-peers=false`) so a fresh `pnpm install` in a checkout stays minimal and reliable.
+
 ### 0.0.4
+- Superseded by 0.0.5 for the activation failure on DSH 0.1.7-rc.2 (see the note above and the 0.0.5 changelog entry).
 - Ported to the DSH 0.1.7 settings model: the host exports a `Config` schemastery schema (all fields `.volatile()`) with an empty `apply`, replacing the removed `settings.installSection`; the client reads the form through `configForms` (renamed from `settingsScope`) using the `ConfigForm` type.
 - Settings namespace aligned to the `notifications` cordis entry id.
 - Defensive `jobsBySession` reads keep the session and job observation working across host builds.
