@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Sound notifications",
+    "description": "Plays sounds and shows Windows toasts when the agent asks a question, waits for approval, finishes a turn or a background job, stops a subagent, or fails. On Windows it also puts the unread-chat count on DSH's own tray and taskbar icons. Configure it under Plugins > sound-notifications."
+  }
+}

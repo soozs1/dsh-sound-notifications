@@ -16,7 +16,7 @@ window.__ModuleLoader__ = { load: ({ id, factory }) => { registered[id] = factor
 
 req(fileURLToPath(new URL('../lib/client.js', import.meta.url)))
 
-const ID = 'dsh-notifications'
+const ID = 'dsh-sound-notifications'
 const factory = registered[ID]
 if (typeof factory !== 'function') {
   console.error(`FAIL: no factory registered for ${ID} (registered: ${Object.keys(registered).join(', ') || 'none'})`)
@@ -24,8 +24,6 @@ if (typeof factory !== 'function') {
 }
 
 const exportsObj = factory((name) => {
-  // The card's local fold state uses useState, so the bundle now requires
-  // 'react' as well; both are baseline platform modules.
   if (name === 'react' || name === 'react/jsx-runtime') return req(name)
   throw new Error(`unexpected runtime require: ${name}`)
 })
@@ -37,6 +35,11 @@ if (typeof exportsObj.apply !== 'function') {
 }
 if (!Array.isArray(exportsObj.inject)) {
   console.error('FAIL: inject is not an array')
+  process.exit(1)
+}
+const expectedInject = ['slots', 'locale', 'sessions', 'configForms', 'uiSession']
+if (JSON.stringify(exportsObj.inject) !== JSON.stringify(expectedInject)) {
+  console.error(`FAIL: inject is ${JSON.stringify(exportsObj.inject)}, expected ${JSON.stringify(expectedInject)}`)
   process.exit(1)
 }
 console.log('inject:', JSON.stringify(exportsObj.inject))

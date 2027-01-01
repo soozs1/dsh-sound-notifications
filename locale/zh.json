@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "声音通知",
+    "description": "当代理提问、等待批准、完成一轮对话或后台任务、子代理结束或出错时播放提示音并显示 Windows 通知。在 Windows 上还会在 DSH 自带的托盘和任务栏图标上显示未读会话数。请在“插件 > sound-notifications”中配置。"
+  }
+}

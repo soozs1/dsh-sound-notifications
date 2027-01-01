@@ -1,97 +1,203 @@
-# DSH Notifications
+# DSH Sound Notifications
 
-A [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) plugin that plays short sounds when the agent needs your attention or finishes work: questions, approval requests, turn completion, background jobs, subagents, and errors.
+**English** | [简体中文](README.zh.md) | [Español](README.es.md) | [Русский](README.ru.md)
 
-> **0.0.4 users:** 0.0.4 can fail to activate on DSH 0.1.7-rc.2 (a `failed to import` warning at startup): its helper library `@deepseek-ai/schemastery` was only a peer/dev dependency, so it was not installed with the plugin, and an older local copy of that library can break the import. **Update to 0.0.5:** `dsh plugin --profile <name> update dsh-sound-notifications`
+[![CI](https://github.com/soozs1/dsh-sound-notifications/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/soozs1/dsh-sound-notifications/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-![The Sound notifications card](./assets/screenshot.png)
+A [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) web plugin that plays synthesized sounds when the agent needs your attention or finishes work — and, on Windows, shows native toast notifications and an unread-chat badge on DSH's own tray and taskbar icons.
+
+The module works on **DSH 0.4.0-rc.1** (`0.4.x` line). It is a modern port and extension of [AlonDan/dsh-notifications](https://github.com/AlonDan/dsh-notifications) v0.0.5.
+
+![The Sound notifications card in DSH](assets/screenshot.png)
 
 ## Features
 
-- Six notification events, each with its own on/off toggle and sound picker
-- 20 built-in sounds, synthesized in-browser with WebAudio (no audio files)
-- Master enable switch and master volume slider
-- Per-row test button to preview any sound
-- Auto-save: changes apply immediately and persist across page reloads
-- Sounds keep playing while the settings UI is closed (the engine runs at plugin level)
+- **Six notification events**, each with its own on/off switch and sound picker:
+  question asked, approval requested, task complete, background job finished, subagent finished, error or failure.
+- **20 built-in sounds**, synthesized in the browser with WebAudio — no audio files and no network requests.
+- **Master switch and master volume** slider, plus a preview button on every row (silent while the master switch or the row is off).
+- **Auto-save with real feedback**: controls respond immediately, writes are queued and coalesced, accepted values come back from the Host, and a refused or failed write reverts the control and shows an inline error instead of silently lying.
+- **Windows toast notifications** with a short localized message and the Session title, shown as real WinRT toasts under the registered **DeepSeek Harness** app identity (`com.deepseek.dsh`).
+- **Unread-chat badge on the vanilla DSH icons**: on Windows the plugin draws a small red count badge on top of DeepSeek Harness's **existing** tray icon and puts a compact overlay badge in the corner of the DeepSeek Harness taskbar button — no second tray icon is created.
+- **Sounds keep playing while the settings UI is closed**: the observation engine runs at plugin level.
+- **Localized UI**: English, 简体中文, Español and Русский for the card, tooltips and Windows toast copy.
+- **DSH Plugin Manager metadata**: localized title/description (`locale/*.json`) and a self-contained original icon (`icon.svg`).
 
-## Where it lives
+### Windows integration preview
 
-Plugins page in the main frame: open **Plugins**, click the **sound-notifications** row, and the configuration card appears on the page (always expanded).
+| Native Windows toast | Vanilla DSH tray icon with unread badge |
+|---|---|
+| ![WinRT toast from DeepSeek Harness](assets/windows-toast.png) | ![Vanilla DSH whale icon with a red count badge](assets/tray-badge.png) |
 
-## Events and defaults
+## Where to find it in DSH
 
-| Event | Meaning | Default sound | Enabled by default |
-|---|---|---|---|
-| Question asked | The agent asks a question that blocks the session (including plan review) | chime | yes |
-| Approval requested | A tool call is waiting for your approval | pulse | yes |
-| Task complete | The current turn finished successfully | complete | yes |
-| Background job finished | A background job completed or was stopped | sparkle | yes |
-| Subagent finished | A subagent of the current session stopped running | soft-ping | no |
-| Error or failure | The turn ended with an error, or a job failed | alert | yes |
+1. Open **Plugins** in the sidebar.
+2. Select the **sound-notifications** bundle (package `dsh-sound-notifications`).
+3. Open its **Settings** tab. The notifications card is always expanded there.
+
+The observation engine and native Windows bridge run even while that page is closed.
 
 ## Requirements
 
-- DeepSeek Harness with the web client (a profile that includes the Plugins settings area)
-- Tested against DSH 0.1.7. Relaxed peer dependencies let it install across DSH versions; at runtime it uses the `configForms` settings service.
+- **DeepSeek Harness 0.4.0-rc.1** (the `0.4.x` line; `engines.dsh` is `^0.4.0-rc.1`) with the Web client.
+- A profile with the Web bundle and its configuration form service (`configForms`).
+- **Windows 10/11** for native toasts, the tray badge and the taskbar overlay. They use the built-in Windows PowerShell: WinForms for the tray/taskbar badge and WinRT for toasts — no extra binary, service or PowerShell module is downloaded.
+- On non-Windows hosts everything except the native Windows integration works: sounds, settings, the card, and (where the profile provides the services) job notifications. The Windows bridge is not mounted there.
+
+> Older DSH versions: 0.1.7 users should stay on plugin 0.0.5. Versions 0.1.0–0.3.0 target the DSH 0.4 API line.
 
 ## Installation
 
-The package ships prebuilt; no build step is needed to install it.
-
 ```bash
-# From a packed tarball (recommended for end users):
-dsh plugin --profile web add ./dsh-sound-notifications-0.0.5.tgz
+# From a release tarball (recommended for end users):
+dsh plugin --profile web add ./dsh-sound-notifications-0.3.0.tgz
 
 # From a checkout of this repository (run inside the repository folder):
 dsh plugin --profile web add .
 ```
 
-Replace `web` with your profile name if you use a different one. After adding or removing a plugin, restart DSH so the new plugin set takes effect.
+Replace `web` with your profile name if needed. Restart DSH (or reload the client) after adding the plugin.
 
-## Updating
+You can also install the package directory through DSH's **Plugins → Add plugin** flow when working from a checkout.
+
+### Upgrading
 
 ```bash
 dsh plugin --profile <name> update dsh-sound-notifications
 ```
 
-## Removal
+The settings namespace has been `notifications` since 0.0.4, so updating from 0.0.4 or newer keeps saved values. Updating from 0.0.3 or older resets them (the old namespace was `dsh-notifications`); the current release does not migrate that pre-0.4 key.
+
+### Removal
 
 ```bash
 dsh plugin --profile <name> remove dsh-sound-notifications
 ```
 
-## Notes and limitations (v1)
+## Events and defaults
 
-- Events are tracked for the **current session** only (its jobs and subagents).
-- Browsers block audio until the first user interaction on the page; until then, sounds are silent (this is not an error).
-- All sounds are synthesized locally with WebAudio; no network access or files are required.
+| Event | When it fires | Default sound | Default |
+|---|---|---|---|
+| Question asked | The agent asks a question that blocks the Session (including plan review, and any future pending-interaction kind other than approval) | chime | on |
+| Approval requested | A tool call is waiting for your approval | pulse | on |
+| Task complete | The current turn finished without an execution error | complete | on |
+| Background job finished | A visible background job completed successfully or was stopped (killed) | sparkle | on |
+| Subagent finished | A subagent of the current Session stopped running | soft-ping | off |
+| Error or failure | The turn ended with an error, a job failed, or a job completed with a non-zero exit code | alert | on |
+
+Only Sessions shown in the **main view** fire sounds/toasts. A completion that happens while you are looking at another Session (or while a subagent's parent is hidden) is not replayed later when you return.
+
+## Native Windows integration
+
+The browser half posts tiny same-origin JSON updates to the Host route:
+
+```text
+POST /dsh-sound-notifications/notify
+```
+
+The route is only mounted on a Windows Host and enforces:
+
+- at least a live **owner** peer (the route uses `auth: 'required'`, then checks `peer.principal.kind === 'owner'`);
+- same-origin `Origin` (when the browser sends it);
+- `Content-Type: application/json`;
+- a 16 KB body limit and strict payload validation (`kind: 'count' | 'toast'`, bounded unread count, sanitized text).
+
+The Host bridge (`WindowsDesktopBridge`) validates the payload and forwards one line to `native/windows-notifier.ps1`:
+
+```text
+COUNT|<unread>|<localized tooltip>
+TOAST|<localized title>|<localized body>
+```
+
+What the native helper does:
+
+- **Toasts**: each `TOAST` line spawns `native/windows-toast.ps1`, which builds a WinRT `ToastNotification` (`ToastText02`) and shows it through `ToastNotificationManager` under `com.deepseek.dsh` (with a discovered Start-menu AppID fallback and finally Explorer). Title and body travel as base64-encoded UTF-8 so Russian/Chinese text never gets mangled by Windows PowerShell 5.1. TOAST copy follows the per-event switches and the master switch.
+- **Vanilla tray icon**: the helper creates **no tray icon of its own**. It finds DeepSeek Harness's Electron tray host window (`Electron_NotifyIconHostWindow`), locates the existing icon id with `Shell_NotifyIconGetRect` (currently `uID = 3`), and modifies that icon in place via `Shell_NotifyIcon(NIM_MODIFY)` with the vanilla whale from `resources/icon.png` plus a 17 px red badge (white ring, soft shadow). It restores the untouched `resources/tray.ico` handle and the original `DeepSeek Harness` tooltip at count 0 and on plugin unload, and re-asserts the badge every ~3 seconds while unread in case Electron relabels its tray. The composition uses `icon.png` because GDI+'s `Icon.ToBitmap()` produces noise for the PNG-compressed frames in `tray.ico`.
+- **Taskbar overlay**: a compact red count badge on a transparent 32 px canvas is applied to the DeepSeek Harness main window through `ITaskbarList3.SetOverlayIcon`, with the localized unread tooltip as the thumbnail tooltip. The vanilla whale remains visible around it.
+- **Unread count**: computed on the client from the Host status table — a Session counts when `completionUnread` is true (unread completion/failure) or it has a pending interaction (question/approval). Counts are clamped and drawn as `1`…`99+`; when everything is read or resolved the badge disappears and the tray icon/tooltip return to vanilla. The badge is independent of the notification mute switches; toasts and sounds follow `master` and `<event>On`.
+- **Lifecycle**: the helper is started with the Host plugin, exits on stdin close (plugin unload/Host exit), is restarted lazily after a crash, and restores the tray icon on normal exit. A missing PowerShell or a failed helper never breaks sounds/settings — the route still answers with `native: false`.
+
+### Compatibility and future DSH updates
+
+- Only documented Client observables are used: `ctx.sessions.list`, `ctx.uiSession.pendingInteractions`, and optionally `ctx.uiSession.sessionStatus` and `ctx.jobs`.
+- Optional sources are attached via `ctx.inject([...])`; if a DSH profile or a future DSH drops the status table or the jobs service, the plugin still loads and keeps the remaining notifications. Job sounds disappear with the jobs service; error classification degrades to the open-Session error watermark.
+- `engines.dsh: "^0.4.0-rc.1"` gives an explicit tested boundary instead of pretending `"*"` compatibility. `@deepseek-ai/schemastery` is pinned as a direct dependency (`~3.21.0`) so an old local copy cannot break Host activation.
+- The card renders directly from the `configForms` snapshot and overlays only the field being edited; accepted values fold back into the snapshot so hidden state cannot drift from the Host.
+- Styling uses only `--dsw-alias-*` tokens reported by the running Theme service; renamed tokens degrade appearance, never break rendering.
+- Native Windows integration is isolated in the Host bridge and PowerShell helper; no Electron shell patching is required, and the plugin never reads another plugin's files or DOM.
+
+## Notes and limitations
+
+- Events are tracked for the **current main-view Session** (its turn ends, jobs and subagents).
+- Browsers block audio until the first user interaction on the page. The plugin creates/resumes the AudioContext on the first pointer, key or touch gesture, so later sounds play normally; anything before that stays silent by browser policy.
+- All sounds are synthesized locally with WebAudio; the only network request is the same-origin local update to the Host route described above. Nothing leaves the machine.
+- The error sound uses the Host-reported completion outcome (`completionFailed`) and the open Session's `lastAgentError`. A failed turn that ends with exactly the same error text while its Session is actively viewed can still be classified as a normal completion in rare timing windows — the Host status table hides unread state for the visible Session. When you are not looking at the Session, `completionFailed` is authoritative for repeated identical errors.
+- Windows notifications must be allowed for **DeepSeek Harness**; Focus Assist / Do Not Disturb can suppress toast banners while keeping them in Notification Center. The native features are Windows-only.
+- If the tray badge is applied and the helper is killed abruptly (e.g. task manager) while unread items exist, the composed tray icon can remain until the plugin restarts or a count of 0 is sent. Normal plugin unload/shutdown restores the vanilla tray icon.
+- `@deepseek-ai/schemastery` is shipped as a direct dependency; the Host half has no other runtime imports.
 
 ## Development
 
 ```bash
-pnpm install
-pnpm build        # tsc + tsdown -> lib/
-pnpm typecheck
+npm ci                 # or npm install
+npm run typecheck
+npm run build          # tsdown (Host + client bundles) then tsc --emitDeclarationOnly -> lib/
+npm test               # host smoke + client smoke + logic test + desktop bridge test
+npm pack --dry-run     # inspect the published file list
 ```
 
-The package has two halves: the Host half (`src/index.ts`) exports a `Config` schemastery schema (14 fields, all `.volatile()`) and an empty `apply`, so DSH auto-serves the settings form for the `notifications` entry id (no `settings.installSection`); the browser half (`src/client/`) renders the card through the `configForms` service and runs the session observation loop. The client bundle is emitted in DSH's lazy-CJS module format (see `tsdown.config.ts`).
+Repository layout:
+
+- `src/index.ts` — Host half: volatile `Config` schema, optional Windows bridge mount.
+- `src/host/desktop.ts` — owner-only notify route, payload validation, helper process lifecycle.
+- `src/client/` — card (`NotificationsCard.tsx`), observation engine (`controller.ts`), audio, locale dictionaries, desktop reporter, settings write path.
+- `native/windows-notifier.ps1`, `native/windows-toast.ps1` — tray/taskbar badge and WinRT toast helpers.
+- `locale/*.json`, `icon.svg` — Plugin Manager metadata in English, Chinese, Spanish and Russian.
+- `scripts/` — compiled-bundle tests: `smoke-host.mjs`, `smoke-client.mjs`, `logic-test.mjs`, `desktop-test.mjs`, `run-tests.mjs`.
+
+The logic test drives the compiled client bundle with fake DSH 0.4 sources (Session catalog with `retainedBy.mainView`, pending interactions, status table, job rosters, WebAudio, `fetch` for the desktop reporter) and covers all six events, the error-watermark regression, repeated identical failures, subagent-away replay, job exit codes, duplicate unowned jobs, mute/volume, write coalescing/rollback, unknown sound ids, SSR card render, localized toast/badge payloads and unread count transitions. The desktop test covers the Host bridge without spawning PowerShell: admission checks, line protocol, helper restart and disposal.
+
+Contributions are welcome — open an issue or a pull request at [soozs1/dsh-sound-notifications](https://github.com/soozs1/dsh-sound-notifications).
 
 ## Changelog
 
-### 0.0.5
-- **Fixed a startup activation failure on DSH 0.1.7-rc.2.** The plugin warned `failed to import` because `@deepseek-ai/schemastery` was declared only as a peer/dev dependency, so it was never installed together with the plugin; when an older local copy of that library (without the `volatile()` API) was present, the host entry failed to load. `@deepseek-ai/schemastery ~3.18.4` is now a direct production dependency, so it always ships with the plugin.
-- Dropped the stale committed `pnpm-lock.yaml` and added a local `.npmrc` (`auto-install-peers=false`) so a fresh `pnpm install` in a checkout stays minimal and reliable.
+### 0.3.0 — release polish
 
-### 0.0.4
-- Superseded by 0.0.5 for the activation failure on DSH 0.1.7-rc.2 (see the note above and the 0.0.5 changelog entry).
-- Ported to the DSH 0.1.7 settings model: the host exports a `Config` schemastery schema (all fields `.volatile()`) with an empty `apply`, replacing the removed `settings.installSection`; the client reads the form through `configForms` (renamed from `settingsScope`) using the `ConfigForm` type.
-- Settings namespace aligned to the `notifications` cordis entry id.
-- Defensive `jobsBySession` reads keep the session and job observation working across host builds.
-- Relaxed peer dependencies so the plugin installs across DSH versions.
-- Smoothed the master volume slider: it tracks the pointer while dragging and commits once on release, so it no longer feels laggy or keeps drifting after you let go.
-- The whole settings card now responds in real time: every control updates instantly (optimistic local state) while the settings save runs in the background.
+- Added Spanish card, tooltip and toast copy (`es` dictionary alongside `en`, `zh`, `ru`).
+- Added DSH Plugin Manager metadata: `icon.svg`, localized `locale/*.json` and `./locale/*.json` / `./icon` exports.
+- Added multilingual documentation (English, 简体中文, Español, Русский), CI workflow, repository metadata and screenshots.
 
-## License
+### 0.2.1 — badge on the vanilla DSH tray and taskbar icon
 
-[MIT](./LICENSE)
+- No separate tray icon anymore: the unread badge is composed onto the vanilla DeepSeek Harness whale (`resources/icon.png`) and applied in place to DSH's existing Electron tray icon via `Shell_NotifyIcon(NIM_MODIFY)`; the original icon and tooltip are restored at zero and on unload, and the badge is re-asserted periodically while unread.
+- Smaller, cleaner badge: a 17 px red circle with white ring and soft shadow in the lower-right corner of the whale; `icon.png` is used for composition because GDI+ corrupts the PNG-compressed `tray.ico` frames.
+- The taskbar overlay uses the same compact badge style on a transparent canvas; the tooltip prefix reads `DeepSeek Harness — …`.
+
+### 0.2.0 — Windows notifications and unread tray badge
+
+- Native WinRT toast notifications with localized event copy and the Session title; clicking a toast activates the registered DeepSeek Harness app.
+- Unread-chat badge: Sessions with an unread completion/failure or a pending question/approval (`completionUnread || pendingInteraction`), shown as `1`…`99+` with a localized tooltip and an automatic return to 0 when everything is read/resolved.
+- Host bridge `POST /dsh-sound-notifications/notify`: required owner authentication, owner-principal check, same-origin/JSON/16 KB admission, strict payload validation, persistent PowerShell helper with lazy restart, clean exit on stdin close and fail-safe `native: false`.
+- Client reporter with debounced/coalesced unread counts and event toasts; native failures are swallowed so sounds and settings keep working. Badge count is independent of mute; toasts follow `master` and `<event>On`.
+
+### 0.1.0 — DSH 0.4 port and fixes
+
+- Ported to DSH 0.4.0-rc.1 (`engines.dsh: ^0.4.0-rc.1`, `configForms` entry id `notifications`, `sessions.list`, `uiSession.pendingInteractions`, optional `uiSession:sessionStatus` and `ctx.jobs`, `@deepseek-ai/schemastery ~3.21.0`).
+- Background jobs from `ctx.jobs.watchRows`: completed→sparkle, killed→sparkle, failed or non-zero exit→alert.
+- Turn errors: error visible before the running bit flips is no longer swallowed; repeated same-message failures are recognized via Host `completionFailed`; status source is optional.
+- Subagents: per-parent baselining/cleanup — completion while the parent is hidden is not replayed on return; no unbounded state.
+- Optimistic card rendered from the Host snapshot with per-field drafts, rollback and inline error on refused/failed writes; no-op writes skipped and duplicate commits coalesced.
+- Audio unlocks on the first user gesture, catches unsupported/rejected contexts, releases the node graph on `ended`, closes the AudioContext on unload, ignores unknown sound ids safely.
+- Localization (zh/en/ru), localized ARIA labels, disabled controls when the master switch is off, types emitted after tsdown, tests wired into `npm test`, `package-lock.json` committed.
+
+### Earlier releases
+
+- **0.0.5** — fixed activation on DSH 0.1.7-rc.2 by making `@deepseek-ai/schemastery` a direct dependency.
+- **0.0.4** — ported to the DSH 0.1.7 settings model (`configForms`, volatile Config); deprecated in favour of 0.0.5.
+- **0.0.3** — DSH 1.0.0 plugin API port, renamed package to `dsh-sound-notifications`.
+- **0.0.1** — initial release.
+
+## Credits and license
+
+Based on [AlonDan/dsh-notifications](https://github.com/AlonDan/dsh-notifications) v0.0.5. MIT licensed — see [LICENSE](LICENSE).

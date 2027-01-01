@@ -1,6 +1,7 @@
 /**
  * Web Audio engine for the 20 notification sounds.
  * note() and the PLAYERS table below are the canonical sound definitions.
+ * All audio is synthesized locally; nothing here touches the network.
  */
 import type { SoundId } from '../sound-ids'
 
@@ -22,29 +23,95 @@ interface NoteOptions {
 
 let audioCtx: AudioContext | null = null
 let masterGain: GainNode | null = null
-let currentVolume = 80
+let currentVolume = 100
+
+/** Clamp an arbitrary value to the schema's 0..100 range. */
+function clampVolume(v: number): number {
+  if (!Number.isFinite(v)) return 100
+  return Math.min(100, Math.max(0, Math.round(v)))
+}
 
 /** Perceptual-ish volume curve. */
 function volumeToGain(v: number): number {
-  return Math.pow(v / 100, 1.5) * 0.9
+  return Math.pow(clampVolume(v) / 100, 1.5) * 0.9
 }
 
-/** Lazily create the AudioContext; resume it when suspended (autoplay policy). */
-export function ensureAudio(): void {
-  if (!audioCtx) {
-    const Ctor = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    audioCtx = new Ctor()
-    masterGain = audioCtx.createGain()
-    masterGain.gain.value = volumeToGain(currentVolume)
-    masterGain.connect(audioCtx.destination)
+/**
+ * Lazily create the AudioContext; resume it when suspended (autoplay policy).
+ * Never throws: a browser without WebAudio simply plays no sound.
+ * @returns whether a usable AudioContext exists.
+ */
+export function ensureAudio(): boolean {
+  try {
+    if (!audioCtx) {
+      const Ctor = window.AudioContext
+        ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+      if (Ctor === undefined) return false
+      audioCtx = new Ctor()
+      masterGain = audioCtx.createGain()
+      masterGain.gain.value = volumeToGain(currentVolume)
+      masterGain.connect(audioCtx.destination)
+    }
+    if (audioCtx.state === 'suspended') {
+      // resume() may stay pending until the browser allows audio; a rejection
+      // (closed context, unsupported policy) must never surface as unhandled.
+      void Promise.resolve(audioCtx.resume()).catch(() => {})
+    }
+    return true
+  } catch {
+    return false
   }
-  if (audioCtx.state === 'suspended') void audioCtx.resume()
+}
+
+/**
+ * Create/resume the context on the first user gesture, so sounds that arrive
+ * later are not blocked by the browser's autoplay policy. The returned
+ * disposer removes the gesture listeners (call it on plugin teardown).
+ * @returns cleanup for the gesture listeners.
+ */
+export function installAudioUnlock(): () => void {
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return () => {}
+  const events = ['pointerdown', 'keydown', 'touchstart'] as const
+  let installed = true
+  const remove = (): void => {
+    if (!installed) return
+    installed = false
+    for (const event of events) window.removeEventListener(event, unlock, true)
+  }
+  const unlock = (): void => {
+    if (ensureAudio()) remove()
+  }
+  for (const event of events) {
+    window.addEventListener(event, unlock, { capture: true, passive: true })
+  }
+  return remove
 }
 
 /** Update the master gain; takes effect for the next note even before first play. */
 export function setVolume(volume: number): void {
-  currentVolume = volume
-  if (masterGain) masterGain.gain.value = volumeToGain(volume)
+  if (!Number.isFinite(volume)) return
+  currentVolume = clampVolume(volume)
+  if (masterGain) {
+    try {
+      masterGain.gain.value = volumeToGain(currentVolume)
+    } catch {
+      // A closed context ignores gain writes; the next ensureAudio() replaces it.
+    }
+  }
+}
+
+/** Close the AudioContext on plugin teardown and forget it for a later re-apply. */
+export function disposeAudio(): void {
+  const ctx = audioCtx
+  audioCtx = null
+  masterGain = null
+  if (ctx !== null) {
+    try {
+      void Promise.resolve(ctx.close()).catch(() => {})
+    } catch {
+      // Already closed / not closable: nothing to release.
+    }
+  }
 }
 
 /** One oscillator note: exponential decay envelope, optional pitch glide and vibrato. */
@@ -65,15 +132,28 @@ function note(opts: NoteOptions): void {
   gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
   osc.connect(gain)
   gain.connect(master)
+  let lfo: OscillatorNode | undefined
+  let lfoGain: GainNode | undefined
   if (opts.vibrato) {
-    const lfo = ctx.createOscillator()
-    const lfoGain = ctx.createGain()
+    lfo = ctx.createOscillator()
+    lfoGain = ctx.createGain()
     lfo.frequency.value = opts.vibrato.rate
     lfoGain.gain.value = opts.vibrato.depth
     lfo.connect(lfoGain)
     lfoGain.connect(osc.frequency)
     lfo.start(t0)
     lfo.stop(t0 + dur + 0.05)
+  }
+  // Release the short-lived graph once the oscillator has finished.
+  osc.onended = () => {
+    try {
+      osc.disconnect()
+      gain.disconnect()
+      lfo?.disconnect()
+      lfoGain?.disconnect()
+    } catch {
+      // A disposed context already dropped the nodes.
+    }
   }
   osc.start(t0)
   osc.stop(t0 + dur + 0.05)
@@ -165,9 +245,18 @@ const PLAYERS = {
   },
 } satisfies Record<SoundId, () => void>
 
-/** Play one of the 20 notification sounds by id; unknown ids are ignored. */
-export function playSound(id: string): void {
-  ensureAudio()
-  const player = PLAYERS[id as SoundId]
-  if (player) player()
+/**
+ * Play one of the 20 notification sounds by id; unknown ids are ignored
+ * without throwing (own properties only — never inherited Object keys).
+ * @returns whether a sound was started.
+ */
+export function playSound(id: string): boolean {
+  if (!Object.hasOwn(PLAYERS, id)) return false
+  if (!ensureAudio()) return false
+  try {
+    PLAYERS[id as SoundId]()
+    return true
+  } catch {
+    return false
+  }
 }

@@ -1,19 +1,25 @@
 /**
  * dsh-notifications — Host half.
- * Publishes the `notifications` settings schema. DSH (0.1.7+) serves the
- * settings form automatically from the volatile fields, so no registration is
- * needed here; the card and the continuous observation loop live in the
- * browser half.
+ * Publishes the `notifications` settings schema. DSH (0.1.7+ and the current
+ * 0.4 line) serves the settings form automatically from the volatile fields,
+ * so no registration is needed for the form. On a Windows Host the same half
+ * also mounts the native desktop bridge: an owner-only same-origin route that
+ * drives the tray icon (unread badge) and Windows toast notifications through
+ * `native/windows-notifier.ps1`. On other platforms `apply` stays inert.
  */
 import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-host-webserver'
 import z from '@deepseek-ai/schemastery'
 import { SOUND_IDS } from './sound-ids'
 import type { NotificationSettings } from './settings-types'
+import { WindowsDesktopBridge } from './host/desktop'
+
+export { DESKTOP_NOTIFY_PATH, WindowsDesktopBridge, normalizeUnread, parseDesktopPayload, sanitizeText } from './host/desktop'
 
 /** The composition entry id (cordis.patch.yml) DSH serves this form under. */
 export const NOTIFICATIONS_NS = 'notifications'
 
-/** The 14 scalar fields the browser tab reads and writes (shared with the client half). */
+/** The 14 scalar fields the browser card reads and writes (shared with the client half). */
 export type { NotificationSettings }
 
 export const Config: z<any> = z.object({
@@ -34,10 +40,18 @@ export const Config: z<any> = z.object({
 })
 
 /**
- * The settings form is served automatically from the Config schema above (DSH
- * 0.1.7+ SettingsForms.describe derives it from the volatile fields), so this
- * composition hook is intentionally inert.
+ * The settings form is served automatically from the Config schema above
+ * (DSH's settings projection derives it from the volatile fields). The Host
+ * hook mounts the optional Windows tray/toast bridge when the profile carries
+ * a web server; elsewhere it does nothing.
  */
-export function apply(_ctx: Context, _config: NotificationSettings): void {
-  // Intentionally inert: the form is derived from Config (volatile fields).
+export function apply(ctx: Context, _config: NotificationSettings): void {
+  if (process.platform !== 'win32') return
+  ctx.inject(['webServer'], (webCtx) => {
+    webCtx.effect(() => {
+      const bridge = new WindowsDesktopBridge(webCtx.webServer)
+      bridge.start()
+      return () => bridge.dispose()
+    }, 'dsh-notifications: Windows tray notifications')
+  })
 }

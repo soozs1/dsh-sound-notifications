@@ -1,7 +1,7 @@
 /**
- * Notifications card dictionaries (en + zh).
- * The English dictionary defines the key set; both must stay in balance
- * (the locale registry enforces it at registration).
+ * Notifications card dictionaries (zh + en baselines, plus ru).
+ * The English dictionary defines the key set; all dictionaries must stay in
+ * balance (the locale registry enforces it at registration).
  */
 
 const EN = {
@@ -9,6 +9,12 @@ const EN = {
   description: 'Play a sound when the agent needs you or finishes work.',
   master: 'Enable notifications',
   volume: 'Master volume',
+  preview: 'Preview sound',
+  sound: 'Sound',
+  saving: 'Saving…',
+  saveFailed: 'Could not save. The change was reverted.',
+  trayTooltip: 'DeepSeek Harness — sound notifications',
+  unreadTooltip: 'DeepSeek Harness — unread chats: {n}',
   'question.name': 'Question asked',
   'question.desc': 'The agent asks a question that blocks the session.',
   'approval.name': 'Approval requested',
@@ -39,6 +45,12 @@ export const ZH: Record<NotificationsLocaleKey, string> = {
   description: '当代理需要你或完成工作时播放提示音。',
   master: '启用通知',
   volume: '主音量',
+  preview: '试听声音',
+  sound: '声音',
+  saving: '正在保存…',
+  saveFailed: '保存失败，更改已恢复。',
+  trayTooltip: 'DeepSeek Harness — 声音通知',
+  unreadTooltip: 'DeepSeek Harness — 未读会话：{n}',
   'question.name': '提出问题',
   'question.desc': '代理提出了一个阻塞会话的问题。',
   'approval.name': '请求批准',
@@ -51,6 +63,58 @@ export const ZH: Record<NotificationsLocaleKey, string> = {
   'subagent.desc': '当前会话的子代理停止运行。',
   'error.name': '错误或失败',
   'error.desc': '轮次以错误结束，或作业失败。',
+}
+
+/** Russian dictionary: same key set. */
+export const RU: Record<NotificationsLocaleKey, string> = {
+  title: 'Звуковые уведомления',
+  description: 'Воспроизводить звук, когда агенту нужно ваше внимание или он завершил работу.',
+  master: 'Включить уведомления',
+  volume: 'Общая громкость',
+  preview: 'Прослушать звук',
+  sound: 'Звук',
+  saving: 'Сохранение…',
+  saveFailed: 'Не удалось сохранить. Изменение отменено.',
+  trayTooltip: 'DeepSeek Harness — звуковые уведомления',
+  unreadTooltip: 'DeepSeek Harness — непрочитанных чатов: {n}',
+  'question.name': 'Задан вопрос',
+  'question.desc': 'Агент задал вопрос, блокирующий сессию.',
+  'approval.name': 'Запрошено подтверждение',
+  'approval.desc': 'Вызов инструмента ожидает вашего подтверждения.',
+  'task.name': 'Задача выполнена',
+  'task.desc': 'Текущий ход успешно завершён.',
+  'job.name': 'Фоновая задача завершена',
+  'job.desc': 'Фоновая задача выполнена или остановлена.',
+  'subagent.name': 'Субагент завершён',
+  'subagent.desc': 'Субагент текущей сессии перестал работать.',
+  'error.name': 'Ошибка или сбой',
+  'error.desc': 'Ход завершился с ошибкой или фоновая задача не выполнилась.',
+}
+
+/** Spanish dictionary: same key set. */
+export const ES: Record<NotificationsLocaleKey, string> = {
+  title: 'Notificaciones de sonido',
+  description: 'Reproduce un sonido cuando el agente necesita tu atención o termina su trabajo.',
+  master: 'Activar notificaciones',
+  volume: 'Volumen general',
+  preview: 'Escuchar sonido',
+  sound: 'Sonido',
+  saving: 'Guardando…',
+  saveFailed: 'No se pudo guardar. El cambio se revirtió.',
+  trayTooltip: 'DeepSeek Harness — notificaciones de sonido',
+  unreadTooltip: 'DeepSeek Harness — chats sin leer: {n}',
+  'question.name': 'Se hizo una pregunta',
+  'question.desc': 'El agente hace una pregunta que bloquea la sesión.',
+  'approval.name': 'Aprobación solicitada',
+  'approval.desc': 'Una llamada a herramienta espera tu aprobación.',
+  'task.name': 'Tarea completada',
+  'task.desc': 'El turno actual finalizó correctamente.',
+  'job.name': 'Trabajo en segundo plano terminado',
+  'job.desc': 'Un trabajo en segundo plano se completó o se detuvo.',
+  'subagent.name': 'Subagente terminado',
+  'subagent.desc': 'Un subagente de la sesión actual dejó de ejecutarse.',
+  'error.name': 'Error o fallo',
+  'error.desc': 'El turno terminó con un error o un trabajo falló.',
 }
 
 /** English dictionary (typed to the key set). */

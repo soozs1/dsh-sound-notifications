@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Notificaciones de sonido",
+    "description": "Reproduce sonidos y muestra avisos de Windows cuando el agente pregunta, espera aprobación, termina un turno o un trabajo en segundo plano, un subagente se detiene o algo falla. En Windows también muestra el número de chats sin leer en los iconos propios de DSH en la bandeja y la barra de tareas. Configúralo en Plugins > sound-notifications."
+  }
+}

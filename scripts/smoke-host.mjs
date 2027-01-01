@@ -1,10 +1,8 @@
 /**
  * Headless smoke test for the Host half (lib/index.js): verifies the
- * schemastery Config resolves all 14 defaults, rejects invalid values, and
- * that apply() wires the optional `settings` service install (installSection)
- * correctly against a fake cordis Context (right deps, namespace, base
- * layer, owner, and an attached source sink). Not part of the published
- * package.
+ * schemastery Config resolves all 14 defaults (volatile accessors are read
+ * through their `.get()`), accepts every sound id, rejects invalid values, and
+ * that the inert apply() does not touch the Context. Not part of the published package.
  */
 import { Config, apply, NOTIFICATIONS_NS } from '../lib/index.js'
 
@@ -16,8 +14,25 @@ function check(name, cond, detail) {
   else { failures++; console.log(`FAIL - ${name}${detail ? ': ' + detail : ''}`) }
 }
 
-// --- Schema: defaults (schemastery schemas are callable validators) -------------
-const resolved = Config({})
+const SOUNDS = [
+  'soft-ping', 'blip', 'tick', 'pulse', 'bubble-pop', 'double-pop', 'plop', 'bloop', 'wobble', 'chime',
+  'bell', 'crystal', 'music-box', 'wind-chime', 'rise', 'complete', 'climb', 'sparkle', 'alert', 'knock',
+]
+
+/** Read one resolved field: volatile schemastery fields are accessor objects. */
+function readField(section, key) {
+  const field = section[key]
+  if (field !== null && typeof field === 'object' && typeof field.get === 'function') return field.get()
+  return field
+}
+function resolved(config = {}) {
+  const section = Config(config)
+  const out = {}
+  for (const key of Object.keys(section)) out[key] = readField(section, key)
+  return out
+}
+
+// --- Schema: defaults -------------------------------------------------------------
 const EXPECTED_DEFAULTS = {
   master: true, volume: 100,
   questionOn: true, questionSound: 'chime',
@@ -27,9 +42,11 @@ const EXPECTED_DEFAULTS = {
   subagentOn: false, subagentSound: 'soft-ping',
   errorOn: true, errorSound: 'alert',
 }
-check('Config({}) resolves all 14 defaults', JSON.stringify(resolved) === JSON.stringify(EXPECTED_DEFAULTS), JSON.stringify(resolved))
+const defaults = resolved({})
+check('Config({}) resolves all 14 defaults', JSON.stringify(defaults) === JSON.stringify(EXPECTED_DEFAULTS), JSON.stringify(defaults))
+check('namespace is the cordis entry id', NOTIFICATIONS_NS === 'notifications', NOTIFICATIONS_NS)
 
-// --- Schema: rejections ---------------------------------------------------------
+// --- Schema: rejections / acceptances ---------------------------------------------
 function rejects(name, input) {
   let threw = false
   try { Config(input) } catch { threw = true }
@@ -39,45 +56,39 @@ rejects('unknown sound id rejected', { questionSound: 'bogus' })
 rejects('volume above 100 rejected', { volume: 150 })
 rejects('volume below 0 rejected', { volume: -1 })
 rejects('non-boolean master rejected', { master: 'yes' })
-
-// --- Schema: overrides ----------------------------------------------------------
-const overridden = Config({ master: false, subagentOn: true, errorSound: 'knock', volume: 30 })
-check('overrides win over defaults', overridden.master === false && overridden.subagentOn === true && overridden.errorSound === 'knock' && overridden.volume === 30 && overridden.questionSound === 'chime')
-
-// --- apply() against a fake cordis Context ---------------------------------------
-// The Host half serves the namespace only; its source sink and change hook are
-// intentionally inert (all behavior lives in the browser client), so the test
-// asserts the optional-service wiring itself: right deps, namespace, base
-// layer, owner, and a source sink attached with the resolved value.
-const registrations = []
-const entry = {}
-
-const fakeSctx = {
-  settings: {
-    installSection: (owner, ns, schema, baseEntry, hooks) => {
-      registrations.push({ owner, ns, base: baseEntry, hooks })
-      // Simulate the provider attaching: hand the sink the resolved getter.
-      hooks.setSource(() => schema(baseEntry))
-    },
-  },
+let allSoundsAccepted = true
+for (const id of SOUNDS) {
+  try { allSoundsAccepted &&= resolved({ questionSound: id }).questionSound === id } catch { allSoundsAccepted = false }
 }
+check('every one of the 20 sound ids is accepted', allSoundsAccepted)
+
+// --- Schema: overrides ------------------------------------------------------------
+const overridden = resolved({ master: false, subagentOn: true, errorSound: 'knock', volume: 30 })
+check(
+  'overrides win over defaults',
+  overridden.master === false && overridden.subagentOn === true && overridden.errorSound === 'knock'
+    && overridden.volume === 30 && overridden.questionSound === 'chime' && overridden.errorOn === true,
+  JSON.stringify(overridden),
+)
+
+// --- apply() mounts the optional Windows bridge -------------------------------
+const injectCalls = []
 const fakeCtx = {
-  // isUnloading() reads ctx.fiber.state; any state other than unloading/disposed.
-  fiber: { state: 0 },
-  inject: (deps, fn) => {
-    check('inject depends on the settings service', JSON.stringify(deps) === JSON.stringify(['settings']), JSON.stringify(deps))
-    fn(fakeSctx)
+  inject(deps, cb) {
+    injectCalls.push([...deps])
+    // Do not invoke the callback: that would start the real tray helper.
+    return () => {}
   },
 }
-
-apply(fakeCtx, entry)
-
-check('exactly one registration', registrations.length === 1)
-check('registered under the plugin namespace', registrations[0]?.ns === NOTIFICATIONS_NS)
-check('base layer is the composition entry (identity)', registrations[0]?.base === entry)
-check('owner is the plugin context (identity)', registrations[0]?.owner === fakeCtx)
-check('source sink is an inert function', typeof registrations[0]?.hooks.setSource === 'function')
-check('change hook present', typeof registrations[0]?.hooks.onChange === 'function')
+let threw = false
+try { apply(fakeCtx, {}) } catch { threw = true }
+if (process.platform === 'win32') {
+  check('apply() attaches the optional Windows bridge through webServer injection',
+    threw === false && injectCalls.length === 1 && JSON.stringify(injectCalls[0]) === JSON.stringify(['webServer']),
+    JSON.stringify(injectCalls))
+} else {
+  check('apply() is inert on non-Windows platforms', threw === false && injectCalls.length === 0, JSON.stringify(injectCalls))
+}
 
 console.log(`checks: ${checks}, failures: ${failures}`)
 if (failures > 0) process.exit(1)
