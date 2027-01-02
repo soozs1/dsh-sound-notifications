@@ -1,6 +1,6 @@
 /**
  * Headless smoke test for the Host half (lib/index.js): verifies the
- * schemastery Config resolves all 14 defaults (volatile accessors are read
+ * schemastery Config resolves all 15 defaults (volatile accessors are read
  * through their `.get()`), accepts every sound id, rejects invalid values, and
  * that the inert apply() does not touch the Context. Not part of the published package.
  */
@@ -35,6 +35,7 @@ function resolved(config = {}) {
 // --- Schema: defaults -------------------------------------------------------------
 const EXPECTED_DEFAULTS = {
   master: true, volume: 100,
+  countSubagents: false,
   questionOn: true, questionSound: 'chime',
   approvalOn: true, approvalSound: 'pulse',
   taskOn: true, taskSound: 'complete',
@@ -43,7 +44,7 @@ const EXPECTED_DEFAULTS = {
   errorOn: true, errorSound: 'alert',
 }
 const defaults = resolved({})
-check('Config({}) resolves all 14 defaults', JSON.stringify(defaults) === JSON.stringify(EXPECTED_DEFAULTS), JSON.stringify(defaults))
+check('Config({}) resolves all 15 defaults', JSON.stringify(defaults) === JSON.stringify(EXPECTED_DEFAULTS), JSON.stringify(defaults))
 check('namespace is the cordis entry id', NOTIFICATIONS_NS === 'notifications', NOTIFICATIONS_NS)
 
 // --- Schema: rejections / acceptances ---------------------------------------------
@@ -56,6 +57,7 @@ rejects('unknown sound id rejected', { questionSound: 'bogus' })
 rejects('volume above 100 rejected', { volume: 150 })
 rejects('volume below 0 rejected', { volume: -1 })
 rejects('non-boolean master rejected', { master: 'yes' })
+rejects('non-boolean countSubagents rejected', { countSubagents: 'yes' })
 let allSoundsAccepted = true
 for (const id of SOUNDS) {
   try { allSoundsAccepted &&= resolved({ questionSound: id }).questionSound === id } catch { allSoundsAccepted = false }
@@ -63,10 +65,10 @@ for (const id of SOUNDS) {
 check('every one of the 20 sound ids is accepted', allSoundsAccepted)
 
 // --- Schema: overrides ------------------------------------------------------------
-const overridden = resolved({ master: false, subagentOn: true, errorSound: 'knock', volume: 30 })
+const overridden = resolved({ master: false, subagentOn: true, countSubagents: true, errorSound: 'knock', volume: 30 })
 check(
   'overrides win over defaults',
-  overridden.master === false && overridden.subagentOn === true && overridden.errorSound === 'knock'
+  overridden.master === false && overridden.subagentOn === true && overridden.countSubagents === true && overridden.errorSound === 'knock'
     && overridden.volume === 30 && overridden.questionSound === 'chime' && overridden.errorOn === true,
   JSON.stringify(overridden),
 )

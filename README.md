@@ -20,6 +20,7 @@ The module works on **DSH 0.4.0-rc.1** (`0.4.x` line). It is a modern port and e
 - **Auto-save with real feedback**: controls respond immediately, writes are queued and coalesced, accepted values come back from the Host, and a refused or failed write reverts the control and shows an inline error instead of silently lying.
 - **Windows toast notifications** with a short localized message and the Session title, shown as real WinRT toasts under the registered **DeepSeek Harness** app identity (`com.deepseek.dsh`).
 - **Unread-chat badge on the vanilla DSH icons**: on Windows the plugin draws a small red count badge on top of DeepSeek Harness's **existing** tray icon and puts a compact overlay badge in the corner of the DeepSeek Harness taskbar button — no second tray icon is created.
+- **Configurable subagent counting**: the unread badge ignores subagent chats by default; the **Count subagent chats** switch in the card (`countSubagents`) opts them in.
 - **Sounds keep playing while the settings UI is closed**: the observation engine runs at plugin level.
 - **Localized UI**: English, 简体中文, Español and Русский for the card, tooltips and Windows toast copy.
 - **DSH Plugin Manager metadata**: localized title/description (`locale/*.json`) and a self-contained original icon (`icon.svg`).
@@ -45,13 +46,13 @@ The observation engine and native Windows bridge run even while that page is clo
 - **Windows 10/11** for native toasts, the tray badge and the taskbar overlay. They use the built-in Windows PowerShell: WinForms for the tray/taskbar badge and WinRT for toasts — no extra binary, service or PowerShell module is downloaded.
 - On non-Windows hosts everything except the native Windows integration works: sounds, settings, the card, and (where the profile provides the services) job notifications. The Windows bridge is not mounted there.
 
-> Older DSH versions: 0.1.7 users should stay on plugin 0.0.5. Versions 0.1.0–0.3.0 target the DSH 0.4 API line.
+> Older DSH versions: 0.1.7 users should stay on plugin 0.0.5. Versions 0.1.0–0.4.0 target the DSH 0.4 API line.
 
 ## Installation
 
 ```bash
 # From a release tarball (recommended for end users):
-dsh plugin --profile web add ./dsh-sound-notifications-0.3.0.tgz
+dsh plugin --profile web add ./dsh-sound-notifications-0.4.0.tgz
 
 # From a checkout of this repository (run inside the repository folder):
 dsh plugin --profile web add .
@@ -115,7 +116,7 @@ What the native helper does:
 - **Toasts**: each `TOAST` line spawns `native/windows-toast.ps1`, which builds a WinRT `ToastNotification` (`ToastText02`) and shows it through `ToastNotificationManager` under `com.deepseek.dsh` (with a discovered Start-menu AppID fallback and finally Explorer). Title and body travel as base64-encoded UTF-8 so Russian/Chinese text never gets mangled by Windows PowerShell 5.1. TOAST copy follows the per-event switches and the master switch.
 - **Vanilla tray icon**: the helper creates **no tray icon of its own**. It finds DeepSeek Harness's Electron tray host window (`Electron_NotifyIconHostWindow`), locates the existing icon id with `Shell_NotifyIconGetRect` (currently `uID = 3`), and modifies that icon in place via `Shell_NotifyIcon(NIM_MODIFY)` with the vanilla whale from `resources/icon.png` plus a 17 px red badge (white ring, soft shadow). It restores the untouched `resources/tray.ico` handle and the original `DeepSeek Harness` tooltip at count 0 and on plugin unload, and re-asserts the badge every ~3 seconds while unread in case Electron relabels its tray. The composition uses `icon.png` because GDI+'s `Icon.ToBitmap()` produces noise for the PNG-compressed frames in `tray.ico`.
 - **Taskbar overlay**: a compact red count badge on a transparent 32 px canvas is applied to the DeepSeek Harness main window through `ITaskbarList3.SetOverlayIcon`, with the localized unread tooltip as the thumbnail tooltip. The vanilla whale remains visible around it.
-- **Unread count**: computed on the client from the Host status table — a Session counts when `completionUnread` is true (unread completion/failure) or it has a pending interaction (question/approval). Counts are clamped and drawn as `1`…`99+`; when everything is read or resolved the badge disappears and the tray icon/tooltip return to vanilla. The badge is independent of the notification mute switches; toasts and sounds follow `master` and `<event>On`.
+- **Unread count**: computed on the client from the Host status table — a Session counts when `completionUnread` is true (unread completion/failure) or it has a pending interaction (question/approval). Subagent chats (`origin === 'subagent'`) are **excluded by default**; enable **Count subagent chats** (`countSubagents`) in the card to include them. The count recalculates immediately when the switch changes or subagent rows appear/leave the Session catalog. Counts are clamped and drawn as `1`…`99+`; when everything is read or resolved the badge disappears and the tray icon/tooltip return to vanilla. The badge is independent of the notification mute switches; toasts and sounds follow `master` and `<event>On`.
 - **Lifecycle**: the helper is started with the Host plugin, exits on stdin close (plugin unload/Host exit), is restarted lazily after a crash, and restores the tray icon on normal exit. A missing PowerShell or a failed helper never breaks sounds/settings — the route still answers with `native: false`.
 
 ### Compatibility and future DSH updates
@@ -161,6 +162,11 @@ The logic test drives the compiled client bundle with fake DSH 0.4 sources (Sess
 Contributions are welcome — open an issue or a pull request at [soozs1/dsh-sound-notifications](https://github.com/soozs1/dsh-sound-notifications).
 
 ## Changelog
+
+### 0.4.0 — optional subagent counting in the unread badge
+
+- New `countSubagents` setting (boolean, default `false`): subagent chats are no longer counted as unread chats in the tray/taskbar badge by default; a new **Count subagent chats** switch in the card opts them in. The counter reacts immediately to the switch and to subagent rows appearing/leaving the Session catalog.
+- Existing settings are preserved (the new field defaults to false on upgrade). Localized UI copy added for English, 简体中文, Español and Русский; the Host schema now has 15 volatile fields.
 
 ### 0.3.0 — release polish
 

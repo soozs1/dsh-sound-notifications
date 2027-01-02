@@ -32,6 +32,7 @@ export const NOTIFICATIONS_CSS = `
 .dsh-notif-controls { border-top: 1px solid var(--dsw-alias-border-l2); }
 
 .dsh-notif-field { display: flex; align-items: center; gap: 12px; padding: 12px 0; min-width: 0; }
+.dsh-notif-option { display: flex; align-items: center; gap: 12px; padding: 12px 0; min-width: 0; border-top: 1px solid var(--dsw-alias-border-l2); }
 .dsh-notif-field-label { font-size: 13px; font-weight: 500; color: var(--dsw-alias-label-primary); }
 .dsh-notif-field input[type='range'] { flex: 1; max-width: 240px; accent-color: var(--dsw-alias-brand-primary); cursor: pointer; }
 .dsh-notif-field input[type='range']:disabled { cursor: not-allowed; }

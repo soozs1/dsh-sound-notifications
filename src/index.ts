@@ -19,12 +19,13 @@ export { DESKTOP_NOTIFY_PATH, WindowsDesktopBridge, normalizeUnread, parseDeskto
 /** The composition entry id (cordis.patch.yml) DSH serves this form under. */
 export const NOTIFICATIONS_NS = 'notifications'
 
-/** The 14 scalar fields the browser card reads and writes (shared with the client half). */
+/** The 15 scalar fields the browser card reads and writes (shared with the client half). */
 export type { NotificationSettings }
 
 export const Config: z<any> = z.object({
   master: z.boolean().default(true).volatile(),
   volume: z.number().step(1).min(0).max(100).default(100).volatile(),
+  countSubagents: z.boolean().default(false).volatile(),
   questionOn: z.boolean().default(true).volatile(),
   questionSound: z.union(SOUND_IDS).default('chime').volatile(),
   approvalOn: z.boolean().default(true).volatile(),

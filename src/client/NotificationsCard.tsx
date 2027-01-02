@@ -129,6 +129,18 @@ export function NotificationsCard(props: NotificationsCardProps) {
             <span className="dsh-notif-field-label">{t('master')}</span>
           </div>
 
+          <div className="dsh-notif-option">
+            <Switch
+              checked={value.countSubagents}
+              label={t('countSubagents')}
+              onChange={checked => change('countSubagents', checked)}
+            />
+            <div className="dsh-notif-row-text">
+              <div className="dsh-notif-row-name">{t('countSubagents')}</div>
+              <div className="dsh-notif-row-desc">{t('countSubagents.desc')}</div>
+            </div>
+          </div>
+
           <div className={controlsDisabled ? 'dsh-notif-controls dimmed' : 'dsh-notif-controls'}>
             <div className="dsh-notif-field">
               <span className="dsh-notif-field-label">{t('volume')}</span>

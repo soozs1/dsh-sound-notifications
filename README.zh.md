@@ -19,6 +19,7 @@
 - **自动保存且如实反馈**：控件立即响应，写入会排队并合并；被 Host 接受的值会回流到卡片；被拒绝或失败的写入会恢复控件并显示行内错误，而不是悄悄保留未保存的值。
 - **Windows Toast 通知**：包含简短的本地化事件说明和会话标题，以已注册的 **DeepSeek Harness** 应用身份（`com.deepseek.dsh`）显示真正的 WinRT Toast。
 - **原生 DSH 图标上的未读徽标**：在 Windows 上，插件直接在 DeepSeek Harness **原有的**托盘图标上叠加一个小红色计数徽标，并在 DeepSeek Harness 任务栏按钮右下角显示紧凑的覆盖徽标——不会创建第二个托盘图标。
+- **可配置的子代理计数**：未读徽标默认不统计子代理会话；卡片中的 **统计子代理会话** 开关（`countSubagents`）可将其纳入。
 - **关闭设置界面后声音仍会播放**：监听引擎运行在插件级别。
 - **界面本地化**：卡片、提示文字和 Windows Toast 文案支持 English、简体中文、Español、Русский。
 - **DSH 插件管理器元数据**：本地化的标题/描述（`locale/*.json`）和原创自包含图标（`icon.svg`）。
@@ -44,13 +45,13 @@
 - **Windows 10/11** 才能使用原生 Toast、托盘徽标和任务栏覆盖徽标。它们只依赖系统自带的 Windows PowerShell：WinForms 负责托盘/任务栏徽标，WinRT 负责 Toast——不需要下载任何额外二进制、服务或 PowerShell 模块。
 - 非 Windows 主机仍可使用除原生 Windows 集成之外的全部功能：声音、设置、卡片，以及 profile 提供相应服务时的后台作业通知；Windows 桥接不会被挂载。
 
-> 旧版 DSH：0.1.7 用户请继续使用插件 0.0.5。0.1.0–0.3.0 面向 DSH 0.4 API 系列。
+> 旧版 DSH：0.1.7 用户请继续使用插件 0.0.5。0.1.0–0.4.0 面向 DSH 0.4 API 系列。
 
 ## 安装
 
 ```bash
 # 从发布压缩包安装（推荐最终用户）：
-dsh plugin --profile web add ./dsh-sound-notifications-0.3.0.tgz
+dsh plugin --profile web add ./dsh-sound-notifications-0.4.0.tgz
 
 # 从本仓库检出目录安装（在仓库目录内运行）：
 dsh plugin --profile web add .
@@ -114,7 +115,7 @@ TOAST|<localized title>|<localized body>
 - **Toast**：每条 `TOAST` 都会启动 `native/windows-toast.ps1`，它构造 WinRT `ToastNotification`（`ToastText02`），通过 `ToastNotificationManager` 以 `com.deepseek.dsh` 显示（失败时尝试从开始菜单发现 AppID，最后回退到 Explorer）。标题和正文以 base64 编码的 UTF-8 传递，因此俄文/中文不会被 Windows PowerShell 5.1 的编码破坏。Toast 受总开关和对应事件开关控制。
 - **原生托盘图标**：助手**不会创建自己的托盘图标**。它找到 DeepSeek Harness 的 Electron 托盘宿主窗口（`Electron_NotifyIconHostWindow`），用 `Shell_NotifyIconGetRect` 定位已有图标 id（当前为 `uID = 3`），然后通过 `Shell_NotifyIcon(NIM_MODIFY)` 原地修改该图标：使用 `resources/icon.png` 中的原生鲸鱼，并在右下角绘制 17 px 的红色徽标（白色描边、轻微阴影）。未读数为 0 或插件卸载时恢复原始 `resources/tray.ico` 句柄和 `DeepSeek Harness` 提示文字；未读期间每约 3 秒重新应用一次，以防 Electron 因 relabel 重置托盘。合成使用 `icon.png`，因为 GDI+ 的 `Icon.ToBitmap()` 会把 `tray.ico` 中 PNG 压缩的帧渲染成噪点。
 - **任务栏覆盖**：在透明 32 px 画布上绘制的紧凑红色计数徽标，通过 `ITaskbarList3.SetOverlayIcon` 应用到 DeepSeek Harness 主窗口，并把本地化的未读提示作为缩略图提示文字。原生鲸鱼仍可在徽标周围看到。
-- **未读数**：客户端根据 Host 状态表计算——当会话的 `completionUnread` 为真（有未读的完成/失败）或有待处理交互（提问/批准）时计数。数值会限制范围并显示为 `1`…`99+`；当所有内容已读或已处理，徽标消失，托盘图标和提示恢复为原生状态。徽标不受通知静音开关影响；Toast 和声音遵循 `master` 与 `<event>On`。
+- **未读数**：客户端根据 Host 状态表计算——当会话的 `completionUnread` 为真（有未读的完成/失败）或有待处理交互（提问/批准）时计数。子代理会话（`origin === 'subagent'`）**默认不计入**；打开卡片中的 **统计子代理会话**（`countSubagents`）才会纳入。开关变化或子代理行进入/离开会话目录时会立即重新计算。数值会限制范围并显示为 `1`…`99+`；当所有内容已读或已处理，徽标消失，托盘图标和提示恢复为原生状态。徽标不受通知静音开关影响；Toast 和声音遵循 `master` 与 `<event>On`。
 - **生命周期**：助手随 Host 插件启动，stdin 关闭（插件卸载/Host 退出）时退出，崩溃后按需惰性重启，正常退出时恢复托盘图标。如果缺少 PowerShell 或助手启动失败，声音/设置不会受影响——路由仍返回 `native: false`。
 
 ### 兼容性与未来 DSH 更新
@@ -160,6 +161,11 @@ npm pack --dry-run     # 检查发布文件列表
 欢迎贡献——请在 [soozs1/dsh-sound-notifications](https://github.com/soozs1/dsh-sound-notifications) 提交 issue 或 pull request。
 
 ## 更新日志
+
+### 0.4.0 — 未读徽标中可选的子代理计数
+
+- 新增 `countSubagents` 设置（布尔值，默认 `false`）：默认不再把子代理会话计为托盘/任务栏徽标中的未读会话；卡片中的新 **统计子代理会话** 开关可将其纳入。计数器会立即响应开关变化以及子代理行进入/离开会话目录。
+- 保留现有设置（升级时新字段默认为 false）。新增 English、简体中文、Español、Русский 界面文案；Host schema 现在包含 15 个 volatile 字段。
 
 ### 0.3.0 — 发布整理
 

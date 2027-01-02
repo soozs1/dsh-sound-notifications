@@ -19,6 +19,7 @@ El módulo funciona con **DSH 0.4.0-rc.1** (línea `0.4.x`). Es un port moderno 
 - **Guardado automático con respuesta real**: los controles reaccionan al instante, las escrituras se encolan y agrupan, los valores aceptados vuelven del Host y una escritura rechazada o fallida revierte el control y muestra un error en línea en lugar de ocultarlo.
 - **Notificaciones Toast de Windows** con un mensaje breve localizado y el título de la sesión, mostradas como verdaderos toasts WinRT bajo la identidad registrada de **DeepSeek Harness** (`com.deepseek.dsh`).
 - **Contador de chats sin leer sobre los iconos originales de DSH**: en Windows el plugin dibuja una pequeña insignia roja con el número sobre el icono de bandeja **existente** de DeepSeek Harness y coloca una insignia compacta como superposición en la esquina del botón de DeepSeek Harness en la barra de tareas; no se crea un segundo icono de bandeja.
+- **Conteo de subagentes configurable**: la insignia de no leídos ignora por defecto los chats de subagentes; el interruptor **Contar chats de subagentes** de la tarjeta (`countSubagents`) permite incluirlos.
 - **Los sonidos siguen funcionando con la interfaz de ajustes cerrada**: el motor de observación se ejecuta a nivel del plugin.
 - **Interfaz localizada**: English, 简体中文, Español y Русский para la tarjeta, las ayudas y los textos de los toasts.
 - **Metadatos para el gestor de plugins de DSH**: título y descripción localizados (`locale/*.json`) e icono original autocontenido (`icon.svg`).
@@ -44,13 +45,13 @@ El motor de observación y el puente nativo de Windows siguen funcionando aunque
 - **Windows 10/11** para los toasts nativos, la insignia de la bandeja y la superposición de la barra de tareas. Usan Windows PowerShell integrado: WinForms para la bandeja/barra de tareas y WinRT para los toasts; no se descarga ningún binario, servicio o módulo adicional.
 - En hosts que no son Windows funciona todo salvo la integración nativa: sonidos, ajustes, tarjeta y, cuando el perfil ofrece los servicios, notificaciones de trabajos. El puente de Windows no se monta allí.
 
-> Versiones antiguas de DSH: los usuarios de 0.1.7 deben quedarse con el plugin 0.0.5. Las versiones 0.1.0–0.3.0 apuntan a la línea de API DSH 0.4.
+> Versiones antiguas de DSH: los usuarios de 0.1.7 deben quedarse con el plugin 0.0.5. Las versiones 0.1.0–0.4.0 apuntan a la línea de API DSH 0.4.
 
 ## Instalación
 
 ```bash
 # Desde el archivo comprimido de la release (recomendado):
-dsh plugin --profile web add ./dsh-sound-notifications-0.3.0.tgz
+dsh plugin --profile web add ./dsh-sound-notifications-0.4.0.tgz
 
 # Desde una copia local de este repositorio (ejecutar dentro de la carpeta):
 dsh plugin --profile web add .
@@ -114,7 +115,7 @@ Qué hace el ayudante nativo:
 - **Toasts**: cada línea `TOAST` lanza `native/windows-toast.ps1`, que construye un `ToastNotification` WinRT (`ToastText02`) y lo muestra mediante `ToastNotificationManager` con `com.deepseek.dsh` (con AppID descubierto del menú Inicio como alternativa y Explorer como último recurso). El título y el cuerpo viajan en UTF-8 codificado en base64 para que Windows PowerShell 5.1 no estropee el ruso o el chino. Los toasts respetan el interruptor general y el de cada evento.
 - **Icono original de bandeja**: el ayudante **no crea ningún icono de bandeja propio**. Encuentra la ventana anfitriona del icono de bandeja de Electron de DeepSeek Harness (`Electron_NotifyIconHostWindow`), localiza el id existente con `Shell_NotifyIconGetRect` (actualmente `uID = 3`) y modifica ese icono en su sitio mediante `Shell_NotifyIcon(NIM_MODIFY)` usando la ballena original de `resources/icon.png` con una insignia roja de 17 px (borde blanco, sombra suave). Restaura el icono original `resources/tray.ico` y la ayuda `DeepSeek Harness` al volver a 0 o al descargar el plugin, y reafirma la insignia cada ~3 segundos mientras haya pendientes por si Electron vuelve a etiquetar la bandeja. La composición usa `icon.png` porque `Icon.ToBitmap()` de GDI+ produce ruido con los fotogramas PNG comprimidos de `tray.ico`.
 - **Superposición en la barra de tareas**: una insignia roja compacta con el número sobre un lienzo transparente de 32 px se aplica a la ventana principal de DeepSeek Harness con `ITaskbarList3.SetOverlayIcon`, y la ayuda localizada de no leídos se usa como tooltip de la miniatura. La ballena original sigue visible alrededor.
-- **Contador de no leídos**: se calcula en el cliente a partir de la tabla de estado del Host: una sesión cuenta cuando `completionUnread` es verdadero (finalización/fallo sin leer) o tiene una interacción pendiente (pregunta/aprobación). Se muestra como `1`…`99+`; cuando todo está leído o resuelto la insignia desaparece y el icono/ayuda de bandeja vuelven a ser los originales. La insignia es independiente de los interruptores de silencio; los toasts y sonidos respetan `master` y `<event>On`.
+- **Contador de no leídos**: se calcula en el cliente a partir de la tabla de estado del Host: una sesión cuenta cuando `completionUnread` es verdadero (finalización/fallo sin leer) o tiene una interacción pendiente (pregunta/aprobación). Los chats de subagentes (`origin === 'subagent'`) se **excluyen por defecto**; activa **Contar chats de subagentes** (`countSubagents`) en la tarjeta para incluirlos. El contador se recalcula al instante cuando cambia el interruptor o cuando las filas de subagentes aparecen/desaparecen del catálogo de sesiones. Se muestra como `1`…`99+`; cuando todo está leído o resuelto la insignia desaparece y el icono/ayuda de bandeja vuelven a ser los originales. La insignia es independiente de los interruptores de silencio; los toasts y sonidos respetan `master` y `<event>On`.
 - **Ciclo de vida**: el ayudante arranca con el plugin del Host, termina al cerrarse stdin (descarga del plugin/cierre del Host), se reinicia de forma perezosa tras un fallo y restaura el icono de bandeja al salir normalmente. Si PowerShell falta o el ayudante falla, los sonidos y ajustes nunca se rompen: la ruta responde `native: false`.
 
 ### Compatibilidad y futuras actualizaciones de DSH
@@ -160,6 +161,11 @@ Las pruebas lógicas usan fuentes falsas de DSH 0.4 (catálogo de sesiones con `
 Las contribuciones son bienvenidas: abre un issue o pull request en [soozs1/dsh-sound-notifications](https://github.com/soozs1/dsh-sound-notifications).
 
 ## Registro de cambios
+
+### 0.4.0 — conteo opcional de subagentes en la insignia de no leídos
+
+- Nueva opción `countSubagents` (booleana, por defecto `false`): los chats de subagentes ya no se cuentan por defecto como chats sin leer en la insignia de bandeja/barra de tareas; el nuevo interruptor **Contar chats de subagentes** de la tarjeta permite incluirlos. El contador reacciona al instante al interruptor y a la aparición/desaparición de filas de subagentes en el catálogo de sesiones.
+- Se conservan los ajustes existentes (el campo nuevo vale false al actualizar). Textos localizados nuevos en English, 简体中文, Español y Русский; el esquema del Host tiene ahora 15 campos volátiles.
 
 ### 0.3.0 — acabado de la release
 

@@ -75,16 +75,26 @@ export function apply(ctx: ClientContext): void {
       const status = statusCtx.uiSession.sessionStatus
       const detachStatus = controller.attachStatus(status)
       const syncUnread = (): void => {
+        const snap = scope.getSnapshot()
+        const includeSubagents = snap.status === 'ready' && snap.value?.countSubagents === true
+        const byId = ctx.sessions.list.getSnapshot().byId
         let count = 0
-        for (const [, entry] of status.getSnapshot()) {
+        for (const [id, entry] of status.getSnapshot()) {
+          if (!includeSubagents && byId[id]?.origin === 'subagent') continue
           if (entry.completionUnread === true || entry.pendingInteraction !== undefined) count += 1
         }
         reporter.setUnread(count)
       }
       const offStatus = status.subscribe(syncUnread)
+      // Subagent rows arrive/leave through the Session catalog; the badge
+      // preference itself arrives through the settings snapshot.
+      const offList = ctx.sessions.list.subscribe(syncUnread)
+      const offScope = scope.subscribe(syncUnread)
       syncUnread()
       return () => {
         offStatus()
+        offList()
+        offScope()
         detachStatus()
         reporter.setUnread(0)
       }

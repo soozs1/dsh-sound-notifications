@@ -96,6 +96,7 @@ const SOFT_PING = [880]
 
 const DEFAULTS = {
   master: true, volume: 100,
+  countSubagents: false,
   questionOn: true, questionSound: 'chime',
   approvalOn: true, approvalSound: 'pulse',
   taskOn: true, taskSound: 'complete',
@@ -115,17 +116,20 @@ function createEnv(options = {}) {
   const baseCloseCalls = REC.closeCalls
 
   const settings = { ...DEFAULTS }
+  const scopeListeners = new Set()
+  const notifyScope = () => { for (const cb of [...scopeListeners]) cb() }
   const setCalls = []
   let setImpl = (field, value) => {
     setCalls.push({ field, value })
     settings[field] = value
     snapshot = { ...snapshot, value: { ...settings }, revision: (snapshot.revision ?? 0) + 1 }
+    notifyScope()
     return Promise.resolve(true)
   }
   let snapshot = { status: 'ready', value: settings, base: undefined, user: undefined, revision: 1, writable: true }
   const scope = {
     getSnapshot: () => snapshot,
-    subscribe: () => () => {},
+    subscribe: (cb) => { scopeListeners.add(cb); return () => scopeListeners.delete(cb) },
     set: (field, value) => setImpl(field, value),
   }
 
@@ -231,8 +235,12 @@ function createEnv(options = {}) {
     setSetting(key, value) {
       settings[key] = value
       snapshot = { ...snapshot, value: { ...settings }, revision: (snapshot.revision ?? 0) + 1 }
+      notifyScope()
     },
-    setScopeStatus(status) { snapshot = { ...snapshot, status, value: status === 'ready' ? settings : undefined } },
+    setScopeStatus(status) {
+      snapshot = { ...snapshot, status, value: status === 'ready' ? settings : undefined }
+      notifyScope()
+    },
     overrideSet(impl) { setImpl = impl },
     setJobs(sessionId, rows) {
       jobRows[String(sessionId)] = rows.map(r => ({ ...r }))
@@ -546,13 +554,14 @@ const plainHtml = html.replace(/<!-- -->/g, '')
 check('page view renders card header from first ready snapshot', html.includes('dsh-notif-card') && html.includes('dsh-notif-name'))
 check('all six event rows render', (html.match(/class="dsh-notif-row( off)?"/g) || []).length === 6, String((html.match(/class="dsh-notif-row( off)?"/g) || []).length))
 check('every row offers all 20 sounds', (html.match(/<option/g) || []).length === 120, String((html.match(/<option/g) || []).length))
-check('version from src/version.ts is rendered', plainHtml.includes('DSH Notifications v0.3.0'))
+check('version from src/version.ts is rendered', plainHtml.includes('DSH Notifications v0.4.0'))
 const summaryHtml = renderToString(React.createElement(env.CardComponent, cardProps('summary')))
 check('non-page view renders nothing', summaryHtml === '')
 const loadingHtml = renderToString(React.createElement(env.CardComponent, cardProps('page', {
   useNotifications: () => ({ ...env.getSnapshot(), status: 'loading', value: undefined }),
 })))
 check('loading settings render nothing', loadingHtml === '')
+check('count-subagents toggle is rendered in the card', plainHtml.includes('countSubagents'))
 
 // ============================================================================
 // H. Disposal
@@ -622,6 +631,38 @@ try {
   const zeroCall = fetchCalls.filter(c => c.body.kind === 'count').at(-1)
   check('tray badge returns to 0 once Sessions are read/resolved',
     zeroCall?.body.unread === 0, JSON.stringify(zeroCall))
+
+  // Subagent chats: excluded by default, included only when countSubagents is on.
+  envDesk.setSetting('countSubagents', false)
+  envDesk.setList({
+    s1: row({ running: false, ...MAIN, title: 'Основной чат' }),
+    sa1: row({ origin: 'subagent', parentId: 's1', running: false, title: 'Субагент' }),
+  })
+  envDesk.setStatus('s1', { completionUnread: true })
+  envDesk.setStatus('sa1', { completionUnread: true })
+  await new Promise(r => setTimeout(r, 220))
+  let subCall = fetchCalls.filter(c => c.body.kind === 'count').at(-1)
+  check('unread badge excludes subagent chats by default (countSubagents=false)',
+    subCall?.body.unread === 1 && String(subCall?.body.tooltip).includes('непрочитанных чатов: 1'), JSON.stringify(subCall))
+
+  envDesk.setSetting('countSubagents', true)
+  await new Promise(r => setTimeout(r, 220))
+  subCall = fetchCalls.filter(c => c.body.kind === 'count').at(-1)
+  check('unread badge includes subagent chats when countSubagents is enabled',
+    subCall?.body.unread === 2 && String(subCall?.body.tooltip).includes('непрочитанных чатов: 2'), JSON.stringify(subCall))
+
+  envDesk.setSetting('countSubagents', false)
+  await new Promise(r => setTimeout(r, 220))
+  subCall = fetchCalls.filter(c => c.body.kind === 'count').at(-1)
+  check('toggling countSubagents back off excludes subagents again',
+    subCall?.body.unread === 1, JSON.stringify(subCall))
+
+  envDesk.setStatus('s1', { completionUnread: false })
+  envDesk.setStatus('sa1', { completionUnread: false, pendingInteraction: { key: 'sa-q', kind: 'question' } })
+  await new Promise(r => setTimeout(r, 220))
+  subCall = fetchCalls.filter(c => c.body.kind === 'count').at(-1)
+  check('pending question on a subagent chat is excluded by default too',
+    subCall?.body.unread === 0, JSON.stringify(subCall))
 
   envDesk.dispose()
 } finally {
