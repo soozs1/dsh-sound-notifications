@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "title": {
+    "en": "DSH Sound Notifications",
+    "zh": "DSH 声音通知",
+    "es": "DSH Sound Notifications",
+    "ru": "DSH Sound Notifications"
+  },
+  "description": {
+    "en": "Plugin index for dsh-sound-notifications: sounds, Windows toasts and unread badges for DeepSeek Harness.",
+    "zh": "dsh-sound-notifications 的插件索引：为 DeepSeek Harness 提供提示音、Windows Toast 和未读徽标。",
+    "es": "Índice del plugin dsh-sound-notifications: sonidos, toasts de Windows e insignias de no leídos para DeepSeek Harness.",
+    "ru": "Индекс плагина dsh-sound-notifications: звуки, Windows-тосты и бейджи непрочитанных для DeepSeek Harness."
+  },
+  "plugins": [
+    {
+      "name": "dsh-sound-notifications",
+      "title": {
+        "en": "DSH Sound Notifications",
+        "zh": "DSH 声音通知",
+        "es": "DSH Sound Notifications",
+        "ru": "DSH Sound Notifications"
+      },
+      "description": {
+        "en": "Sounds, native Windows toasts and unread-chat badges on DSH's own tray and taskbar icons for questions, approvals, completions, background jobs, subagents and errors.",
+        "zh": "在提问、批准、完成、后台任务、子代理和错误时播放提示音、显示 Windows 原生 Toast，并在 DSH 自带的托盘和任务栏图标上显示未读会话数。",
+        "es": "Sonidos, toasts nativos de Windows e insignias de chats sin leer sobre los iconos propios de DSH en la bandeja y la barra de tareas para preguntas, aprobaciones, finalizaciones, trabajos en segundo plano, subagentes y errores.",
+        "ru": "Звуки, нативные Windows-тосты и бейджи непрочитанных на собственных значках DSH в трее и на панели задач для вопросов, подтверждений, завершений, фоновых задач, субагентов и ошибок."
+      },
+      "icon": "https://raw.githubusercontent.com/soozs1/dsh-sound-notifications/main/icon.svg",
+      "author": "soozs1",
+      "homepage": "https://github.com/soozs1/dsh-sound-notifications",
+      "repository": { "url": "https://github.com/soozs1/dsh-sound-notifications" },
+      "metadata": { "keywords": ["dsh", "deepseek-harness", "dsh-plugin", "notifications", "sound", "windows", "toast", "tray"], "labels": [], "sortKeys": {} },
+      "versions": [
+        {
+          "version": "0.4.1",
+          "publishTimestamp": 1798866760,
+          "source": { "type": "git", "url": "https://github.com/soozs1/dsh-sound-notifications.git", "commit": "295c8d339db9521e0bc16b63e7f14f1ecd9375b2" },
+          "engines": { "dsh": "^0.4.0-rc.1" }
+        }
+      ]
+    }
+  ]
+}
