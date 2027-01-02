@@ -46,13 +46,13 @@ The observation engine and native Windows bridge run even while that page is clo
 - **Windows 10/11** for native toasts, the tray badge and the taskbar overlay. They use the built-in Windows PowerShell: WinForms for the tray/taskbar badge and WinRT for toasts — no extra binary, service or PowerShell module is downloaded.
 - On non-Windows hosts everything except the native Windows integration works: sounds, settings, the card, and (where the profile provides the services) job notifications. The Windows bridge is not mounted there.
 
-> Older DSH versions: 0.1.7 users should stay on plugin 0.0.5. Versions 0.1.0–0.4.0 target the DSH 0.4 API line.
+> Older DSH versions: 0.1.7 users should stay on plugin 0.0.5. Versions 0.1.0–0.4.1 target the DSH 0.4 API line.
 
 ## Installation
 
 ```bash
 # From a release tarball (recommended for end users):
-dsh plugin --profile web add ./dsh-sound-notifications-0.4.0.tgz
+dsh plugin --profile web add ./dsh-sound-notifications-0.4.1.tgz
 
 # From a checkout of this repository (run inside the repository folder):
 dsh plugin --profile web add .
@@ -61,6 +61,22 @@ dsh plugin --profile web add .
 Replace `web` with your profile name if needed. Restart DSH (or reload the client) after adding the plugin.
 
 You can also install the package directory through DSH's **Plugins → Add plugin** flow when working from a checkout.
+
+### Install from Git and update through the DSH Plugin Market index
+
+The repository includes the built `lib/` output, so it can be installed directly from GitHub at a pinned commit:
+
+```bash
+dsh plugin --profile web add "git+https://github.com/soozs1/dsh-sound-notifications.git#<full-40-char-commit>"
+```
+
+DSH marks a Git copy as updatable only when the profile dependency is pinned to a full 40-character commit. For manual updates through **Plugins → Discover**, add this plugin index URL as an index source:
+
+```text
+https://raw.githubusercontent.com/soozs1/dsh-sound-notifications/main/index.json
+```
+
+The repository URL `git+https://github.com/soozs1/dsh-sound-notifications.git` also works as a Git index source (DSH reads `index.json` at the repository root). The index lists released versions with their commit-pinned Git sources. When a newer version is listed, Discover marks the installed Git copy as having an update and offers the standard Update action; refreshing the index is the normal Discover refresh/cache behavior. The plugin itself contains no custom update checker.
 
 ### Upgrading
 
@@ -162,6 +178,12 @@ The logic test drives the compiled client bundle with fake DSH 0.4 sources (Sess
 Contributions are welcome — open an issue or a pull request at [soozs1/dsh-sound-notifications](https://github.com/soozs1/dsh-sound-notifications).
 
 ## Changelog
+
+### 0.4.1 — Git-installable builds and DSH Plugin Market index
+
+- Committed the built `lib/` output to the repository, so the plugin can be installed directly from GitHub at a pinned commit (`git+https://github.com/soozs1/dsh-sound-notifications.git#<40-char-sha>`).
+- Added root `index.json` (DSH Plugin Market format 1) listing 0.4.1 with its commit-pinned Git source; add `https://raw.githubusercontent.com/soozs1/dsh-sound-notifications/main/index.json` (or the repository URL) as an index in **Plugins → Discover** to get manual update notices and the standard Update action.
+- No plugin runtime behavior changed; all 0.4.0 fixes (including `countSubagents`, default `false`) remain in place.
 
 ### 0.4.0 — optional subagent counting in the unread badge
 

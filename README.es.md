@@ -45,13 +45,13 @@ El motor de observación y el puente nativo de Windows siguen funcionando aunque
 - **Windows 10/11** para los toasts nativos, la insignia de la bandeja y la superposición de la barra de tareas. Usan Windows PowerShell integrado: WinForms para la bandeja/barra de tareas y WinRT para los toasts; no se descarga ningún binario, servicio o módulo adicional.
 - En hosts que no son Windows funciona todo salvo la integración nativa: sonidos, ajustes, tarjeta y, cuando el perfil ofrece los servicios, notificaciones de trabajos. El puente de Windows no se monta allí.
 
-> Versiones antiguas de DSH: los usuarios de 0.1.7 deben quedarse con el plugin 0.0.5. Las versiones 0.1.0–0.4.0 apuntan a la línea de API DSH 0.4.
+> Versiones antiguas de DSH: los usuarios de 0.1.7 deben quedarse con el plugin 0.0.5. Las versiones 0.1.0–0.4.1 apuntan a la línea de API DSH 0.4.
 
 ## Instalación
 
 ```bash
 # Desde el archivo comprimido de la release (recomendado):
-dsh plugin --profile web add ./dsh-sound-notifications-0.4.0.tgz
+dsh plugin --profile web add ./dsh-sound-notifications-0.4.1.tgz
 
 # Desde una copia local de este repositorio (ejecutar dentro de la carpeta):
 dsh plugin --profile web add .
@@ -60,6 +60,22 @@ dsh plugin --profile web add .
 Sustituye `web` por el nombre de tu perfil si es otro. Reinicia DSH (o recarga el cliente) después de añadir el plugin.
 
 También puedes instalar la carpeta del paquete desde **Plugins → Añadir plugin** cuando trabajes con una copia local.
+
+### Instalar desde Git y actualizar mediante el índice de DSH Plugin Market
+
+El repositorio incluye la salida compilada `lib/`, por lo que puede instalarse directamente desde GitHub en un commit fijado:
+
+```bash
+dsh plugin --profile web add "git+https://github.com/soozs1/dsh-sound-notifications.git#<commit-completo-de-40-caracteres>"
+```
+
+DSH solo marca una copia Git como actualizable cuando la dependencia del perfil está fijada a un commit completo de 40 caracteres. Para comprobar actualizaciones manualmente desde **Plugins → Discover**, añade esta URL de índice de plugins como fuente de índice:
+
+```text
+https://raw.githubusercontent.com/soozs1/dsh-sound-notifications/main/index.json
+```
+
+La URL del repositorio `git+https://github.com/soozs1/dsh-sound-notifications.git` también sirve como fuente de índice Git (DSH lee `index.json` en la raíz del repositorio). El índice lista las versiones publicadas con sus fuentes Git fijadas por commit. Cuando aparece una versión más nueva, Discover marca la copia Git instalada como actualizable y ofrece la acción estándar Update; la actualización del índice sigue el comportamiento normal de caché/refresco de Discover. El plugin no incluye un comprobador de actualizaciones propio.
 
 ### Actualización
 
@@ -161,6 +177,12 @@ Las pruebas lógicas usan fuentes falsas de DSH 0.4 (catálogo de sesiones con `
 Las contribuciones son bienvenidas: abre un issue o pull request en [soozs1/dsh-sound-notifications](https://github.com/soozs1/dsh-sound-notifications).
 
 ## Registro de cambios
+
+### 0.4.1 — compilación instalable desde Git e índice de DSH Plugin Market
+
+- Se ha incluido la salida compilada `lib/` en el repositorio para instalar el plugin directamente desde GitHub en un commit fijado (`git+https://github.com/soozs1/dsh-sound-notifications.git#<sha-de-40-caracteres>`).
+- Se ha añadido `index.json` en la raíz (DSH Plugin Market format 1) con la versión 0.4.1 y su fuente Git fijada por commit; añade `https://raw.githubusercontent.com/soozs1/dsh-sound-notifications/main/index.json` (o la URL del repositorio) como índice en **Plugins → Discover** para recibir avisos manuales de actualización y la acción estándar Update.
+- No cambia el comportamiento en tiempo de ejecución; se mantienen todas las correcciones de 0.4.0 (incluido `countSubagents`, por defecto `false`).
 
 ### 0.4.0 — conteo opcional de subagentes en la insignia de no leídos
 

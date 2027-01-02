@@ -45,13 +45,13 @@
 - **Windows 10/11** 才能使用原生 Toast、托盘徽标和任务栏覆盖徽标。它们只依赖系统自带的 Windows PowerShell：WinForms 负责托盘/任务栏徽标，WinRT 负责 Toast——不需要下载任何额外二进制、服务或 PowerShell 模块。
 - 非 Windows 主机仍可使用除原生 Windows 集成之外的全部功能：声音、设置、卡片，以及 profile 提供相应服务时的后台作业通知；Windows 桥接不会被挂载。
 
-> 旧版 DSH：0.1.7 用户请继续使用插件 0.0.5。0.1.0–0.4.0 面向 DSH 0.4 API 系列。
+> 旧版 DSH：0.1.7 用户请继续使用插件 0.0.5。0.1.0–0.4.1 面向 DSH 0.4 API 系列。
 
 ## 安装
 
 ```bash
 # 从发布压缩包安装（推荐最终用户）：
-dsh plugin --profile web add ./dsh-sound-notifications-0.4.0.tgz
+dsh plugin --profile web add ./dsh-sound-notifications-0.4.1.tgz
 
 # 从本仓库检出目录安装（在仓库目录内运行）：
 dsh plugin --profile web add .
@@ -60,6 +60,22 @@ dsh plugin --profile web add .
 如使用其他 profile 名称，请把 `web` 替换成你的 profile。添加插件后重启 DSH（或刷新客户端）。
 
 在检出目录中开发时，也可以通过 DSH 的 **插件 → 添加插件** 安装本地目录。
+
+### 从 Git 安装并通过 DSH Plugin Market 索引更新
+
+仓库中已包含构建好的 `lib/` 产物，因此可以直接从 GitHub 的固定 commit 安装：
+
+```bash
+dsh plugin --profile web add "git+https://github.com/soozs1/dsh-sound-notifications.git#<完整40位commit>"
+```
+
+只有当 profile 依赖固定到完整的 40 位 commit 时，DSH 才会把 Git 副本视为可更新。要在 **插件 → Discover** 中手动检查更新，请添加以下插件索引地址：
+
+```text
+https://raw.githubusercontent.com/soozs1/dsh-sound-notifications/main/index.json
+```
+
+仓库地址 `git+https://github.com/soozs1/dsh-sound-notifications.git` 也可以作为 Git 索引源（DSH 读取仓库根目录的 `index.json`）。索引列出已发布版本及其固定 commit 的 Git 源。当索引中出现更新版本时，Discover 会将已安装的 Git 副本标记为有更新，并提供标准的 Update 操作；刷新索引遵循 Discover 常规的刷新/缓存行为。插件本身不包含自定义更新检查器。
 
 ### 升级
 
@@ -161,6 +177,12 @@ npm pack --dry-run     # 检查发布文件列表
 欢迎贡献——请在 [soozs1/dsh-sound-notifications](https://github.com/soozs1/dsh-sound-notifications) 提交 issue 或 pull request。
 
 ## 更新日志
+
+### 0.4.1 — 可从 Git 安装的构建与 DSH Plugin Market 索引
+
+- 将构建好的 `lib/` 产物提交到仓库，因此可以直接从 GitHub 的固定 commit 安装插件（`git+https://github.com/soozs1/dsh-sound-notifications.git#<40位sha>`）。
+- 在仓库根目录添加 `index.json`（DSH Plugin Market format 1），列出 0.4.1 及其固定 commit 的 Git 源；在 **插件 → Discover** 中添加 `https://raw.githubusercontent.com/soozs1/dsh-sound-notifications/main/index.json`（或仓库地址）作为索引，即可获得手动更新提示和标准 Update 操作。
+- 插件运行时行为没有变化；0.4.0 的所有修复（包括默认 `false` 的 `countSubagents`）均保留。
 
 ### 0.4.0 — 未读徽标中可选的子代理计数
 

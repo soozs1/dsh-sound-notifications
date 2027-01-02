@@ -554,7 +554,7 @@ const plainHtml = html.replace(/<!-- -->/g, '')
 check('page view renders card header from first ready snapshot', html.includes('dsh-notif-card') && html.includes('dsh-notif-name'))
 check('all six event rows render', (html.match(/class="dsh-notif-row( off)?"/g) || []).length === 6, String((html.match(/class="dsh-notif-row( off)?"/g) || []).length))
 check('every row offers all 20 sounds', (html.match(/<option/g) || []).length === 120, String((html.match(/<option/g) || []).length))
-check('version from src/version.ts is rendered', plainHtml.includes('DSH Notifications v0.4.0'))
+check('version from src/version.ts is rendered', plainHtml.includes('DSH Notifications v0.4.1'))
 const summaryHtml = renderToString(React.createElement(env.CardComponent, cardProps('summary')))
 check('non-page view renders nothing', summaryHtml === '')
 const loadingHtml = renderToString(React.createElement(env.CardComponent, cardProps('page', {
